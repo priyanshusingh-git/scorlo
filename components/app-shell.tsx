@@ -30,7 +30,7 @@ export function AppShell({
                 <div className="student-sidebar-caption">Student workspace</div>
               </div>
             </div>
-            <div className="mt-8 flex-1">
+            <div className="sidebar-navigation mt-8 min-h-0 flex-1">
               <DesktopNav />
             </div>
             <LogoutButton className="mt-5 inline-flex items-center gap-2 rounded-[1rem] border border-white/10 bg-white/8 px-4 py-3 text-sm font-semibold text-white transition hover:bg-white/12 disabled:opacity-60" />

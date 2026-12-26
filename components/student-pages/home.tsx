@@ -1,28 +1,17 @@
-"use client";
-
-import { ClientRedirect } from "@/components/client-redirect";
 import { HeroCard } from "@/components/hero-card";
 import { MetricTile } from "@/components/metric-tile";
 import { ProgressChart } from "@/components/progress-chart";
 import { SectionBlock } from "@/components/section-block";
 import { StatusBadge } from "@/components/status-badge";
 import type { StudentAppSnapshot, DashboardPayload } from "@/lib/queries/dashboard";
-import { useStudentShell } from "@/components/student-shell-provider";
 
-export function HomePage({ snapshot }: { snapshot: {
+export function HomePage({ snapshot, fallbackName }: { fallbackName: string; snapshot: {
   dashboard: Pick<DashboardPayload, "student" | "metrics"> & { semesters: Array<Pick<DashboardPayload["semesters"][number], "semester_no">> };
   home_view: StudentAppSnapshot["home_view"];
 } | null }) {
-  const { user, link } = useStudentShell();
-  const needsLink = !link;
-  const isPending = link?.status === "pending_data" || link?.status === "rejected";
   const dashboard = snapshot?.dashboard ?? null;
   const homeView = snapshot?.home_view ?? null;
   const latestSemester = dashboard?.semesters[0] ?? null;
-
-  if (needsLink || isPending) {
-    return <ClientRedirect href="/profile" />;
-  }
 
   return (
     <>
@@ -35,7 +24,7 @@ export function HomePage({ snapshot }: { snapshot: {
       ) : (
         <>
           <HeroCard
-            name={dashboard.student.name ?? user.email ?? "Student"}
+            name={dashboard.student.name ?? fallbackName}
           />
 
           <section className="student-metrics-grid grid grid-cols-2 gap-3 xl:grid-cols-4" aria-label="Academic metrics">

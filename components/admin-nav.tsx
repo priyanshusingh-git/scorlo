@@ -11,7 +11,7 @@ export function AdminDesktopNav({ staffType }: { staffType: StaffType }) {
   const items = getAdminNavItems(staffType);
 
   return (
-    <nav className="hidden lg:flex lg:flex-col lg:gap-2">
+    <nav className="sidebar-tabs hidden lg:flex lg:flex-col">
       {items.map(({ href, label, icon: Icon }) => {
         const active =
           pathname === href ||

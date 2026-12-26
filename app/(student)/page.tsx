@@ -1,7 +1,10 @@
 import { HomePage } from "@/components/student-pages/home";
-import { getStudentPageSnapshot } from "@/lib/student-page-data";
+import { redirect } from "next/navigation";
+import { getStudentPageSnapshot, getStudentShellData } from "@/lib/student-page-data";
 
 export default async function Page() {
+  const { user, link } = await getStudentShellData();
+  if (!link || link.status === "pending_data" || link.status === "rejected") redirect("/profile");
   const snapshot = await getStudentPageSnapshot();
   const view = snapshot ? {
     dashboard: {
@@ -11,5 +14,5 @@ export default async function Page() {
     },
     home_view: snapshot.home_view
   } : null;
-  return <HomePage snapshot={view} />;
+  return <HomePage snapshot={view} fallbackName={user.email ?? "Student"} />;
 }
