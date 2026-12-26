@@ -2,8 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle, CalendarDays, ChevronRight, LoaderCircle } from "lucide-react";
-import { StatusBadge } from "@/components/status-badge";
+import { CalendarDays, ChevronRight, Hash, LoaderCircle } from "lucide-react";
 import { useToast } from "@/components/toast-provider";
 
 type LinkState = {
@@ -13,229 +12,119 @@ type LinkState = {
   student_id: number | null;
 };
 
-function statusTone(status: LinkState["status"]) {
-  switch (status) {
-    case "linked":
-      return "success";
-    case "pending_data":
-      return "warning";
-    case "rejected":
-      return "danger";
-    default:
-      return "info";
-  }
+function formatDob(value: string) {
+  const digits = value.replace(/\D/g, "").slice(0, 8);
+  if (digits.length <= 2) return digits;
+  if (digits.length <= 4) return `${digits.slice(0, 2)}-${digits.slice(2)}`;
+  return `${digits.slice(0, 2)}-${digits.slice(2, 4)}-${digits.slice(4)}`;
 }
 
-function statusLabel(status: LinkState["status"]) {
-  switch (status) {
-    case "linked":
-      return "Linked";
-    case "pending_data":
-      return "Pending data";
-    case "rejected":
-      return "Rejected";
-    default:
-      return "Awaiting link";
+function toDateInputValue(dob: string) {
+  const match = /^(\d{2})-(\d{2})-(\d{4})$/.exec(dob);
+  if (!match) return "";
+  const [, dayStr, monthStr, yearStr] = match;
+  const day = Number(dayStr);
+  const month = Number(monthStr);
+  const year = Number(yearStr);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return "";
+  const check = new Date(Date.UTC(year, month - 1, day));
+  if (check.getUTCFullYear() !== year || check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day) {
+    return "";
   }
+  return `${yearStr}-${monthStr}-${dayStr}`;
 }
 
-export function LinkStudentForm({
-  link,
-  email
-}: {
+export function LinkStudentForm({ link, onboarding = false }: {
   link: LinkState | null;
-  email: string | null;
+  onboarding?: boolean;
 }) {
   const router = useRouter();
   const { pushToast } = useToast();
-  const datePickerRef = useRef<HTMLInputElement | null>(null);
+  const datePicker = useRef<HTMLInputElement>(null);
   const [rollNo, setRollNo] = useState(link?.roll_no ?? "");
   const [dob, setDob] = useState("");
+  const [consent, setConsent] = useState(false);
   const [pending, setPending] = useState(false);
-  const [consentedToLink, setConsentedToLink] = useState(false);
-  const [consentError, setConsentError] = useState("");
+  const [error, setError] = useState("");
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setConsentError("");
-
-    if (!consentedToLink) {
-      setConsentError("You must authorize data retrieval to link your academic record.");
+    setError("");
+    if (!consent) {
+      setError("Please authorize academic record retrieval to continue.");
       return;
     }
-
     setPending(true);
-
     try {
       const response = await fetch("/api/link-student", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ rollNo, dob })
       });
-
-      const payload = (await response.json().catch(() => null)) as
-        | { error?: string; message?: string; link?: LinkState }
-        | null;
-
+      const payload = await response.json().catch(() => null) as
+        { message?: string; details?: string; link?: LinkState } | null;
       if (!response.ok) {
-        const errorMsg = payload?.message ?? "Unable to link your academic record.";
-        const details = (payload as any)?.details;
-        throw new Error(details ? `${errorMsg} (${details})` : errorMsg);
+        throw new Error(payload?.details ? `${payload.message ?? "Unable to link record."} (${payload.details})` :
+          payload?.message ?? "Unable to link your academic record.");
       }
-
       pushToast({
         tone: payload?.link?.status === "linked" ? "success" : "info",
-        title:
-          payload?.message ??
-          (payload?.link?.status === "linked"
-            ? "Academic record linked successfully."
-            : "Verification request submitted."),
-        description:
-          payload?.link?.status === "linked"
-            ? "Your dashboard will now reflect the linked academic profile."
-            : "Your profile will stay pending until an admin reviews the request."
+        title: payload?.message ?? "Academic link updated."
       });
       setDob("");
-      setConsentedToLink(false);
+      setConsent(false);
+      if (onboarding && payload?.link?.status === "linked") router.replace("/");
       router.refresh();
-    } catch (error) {
-      pushToast({
-        tone: "error",
-        title: "Unable to link academic record",
-        description: error instanceof Error ? error.message : "Unable to link your academic record."
-      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to link your academic record.");
     } finally {
       setPending(false);
     }
   }
 
-  function formatDobInput(value: string) {
-    const digits = value.replace(/\D/g, "").slice(0, 8);
-    if (digits.length <= 2) return digits;
-    if (digits.length <= 4) return `${digits.slice(0, 2)}-${digits.slice(2)}`;
-    return `${digits.slice(0, 2)}-${digits.slice(2, 4)}-${digits.slice(4)}`;
-  }
-
-  function formatDateValue(value: string) {
-    const [year, month, day] = value.split("-");
-    if (!year || !month || !day) return "";
-    return `${day}-${month}-${year}`;
-  }
-
-  function parseDobToDateInput(value: string) {
-    const parts = value.split("-");
-    if (parts.length !== 3) return "";
-    const [day, month, year] = parts;
-    if (day.length !== 2 || month.length !== 2 || year.length !== 4) return "";
-    return `${year}-${month}-${day}`;
-  }
+  const dateValue = toDateInputValue(dob);
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap gap-2">
-        <StatusBadge tone={statusTone(link?.status ?? null)}>
-          {statusLabel(link?.status ?? null)}
-        </StatusBadge>
-        {email ? <StatusBadge tone="info">{email}</StatusBadge> : null}
-      </div>
-
-      <div className="surface-2 rounded-[1.35rem] border border-line px-4 py-4 text-sm leading-7 text-slate">
-        Enter your AKTU roll number and date of birth in `DD-MM-YYYY` format to connect your
-        academic profile.
-      </div>
-
-      <form onSubmit={handleSubmit} className="space-y-3">
-        <input
-          type="text"
-          inputMode="numeric"
-          value={rollNo}
-          onChange={(event) => setRollNo(event.target.value)}
-          placeholder="AKTU roll number"
-          className="surface-2 w-full rounded-[1.25rem] border border-line px-4 py-4 text-sm text-ink outline-none placeholder:text-mist"
-          minLength={8}
-          maxLength={32}
-          required
-        />
-        <div className="relative">
-          <input
-            type="text"
-            inputMode="numeric"
-            value={dob}
-            onChange={(event) => setDob(formatDobInput(event.target.value))}
-            placeholder="DD-MM-YYYY"
-            className="surface-2 w-full rounded-[1.25rem] border border-line px-4 py-4 pr-14 text-sm text-ink outline-none placeholder:text-mist"
-            pattern="\d{2}-\d{2}-\d{4}"
-            maxLength={10}
-            required
-          />
-          <input
-            ref={datePickerRef}
-            type="date"
-            value={parseDobToDateInput(dob)}
-            onChange={(event) => setDob(formatDateValue(event.target.value))}
-            tabIndex={-1}
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 h-full w-full opacity-0"
-          />
-          <button
-            type="button"
+    <form onSubmit={handleSubmit} className="onboarding-form">
+      <label className="onboarding-field">
+        <span>AKTU roll number</span>
+        <span className="onboarding-input-wrap">
+          <Hash size={18} aria-hidden="true" />
+          <input type="text" inputMode="numeric" value={rollNo} onChange={(event) => setRollNo(event.target.value)}
+            placeholder="Enter roll number" minLength={8} maxLength={32} required disabled={pending} />
+        </span>
+      </label>
+      <div className="onboarding-field">
+        <label htmlFor="student-dob">Date of birth</label>
+        <div className="onboarding-input-wrap">
+          <input id="student-dob" type="text" inputMode="numeric" value={dob}
+            onChange={(event) => setDob(formatDob(event.target.value))}
+            placeholder="DD-MM-YYYY" pattern="[0-9]{2}-[0-9]{2}-[0-9]{4}" maxLength={10} required disabled={pending} />
+          <input ref={datePicker} type="date" value={dateValue} tabIndex={-1} aria-hidden="true"
+            className="onboarding-date-picker" onChange={(event) => {
+              const [year, month, day] = event.target.value.split("-");
+              if (year && month && day) setDob(`${day}-${month}-${year}`);
+            }} />
+          <button type="button" className="onboarding-calendar" aria-label="Choose date of birth" disabled={pending}
             onClick={() => {
-              const dateInput = datePickerRef.current;
-              if (!dateInput) return;
-              if (typeof dateInput.showPicker === "function") {
-                dateInput.showPicker();
-              } else {
-                dateInput.focus();
-                dateInput.click();
-              }
-            }}
-            className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-2 text-mist transition hover:bg-app/70 hover:text-ink"
-            aria-label="Choose date of birth"
-          >
-            <CalendarDays className="h-4 w-4" />
-          </button>
+              const picker = datePicker.current;
+              if (!picker) return;
+              if (typeof picker.showPicker === "function") picker.showPicker();
+              else { picker.focus(); picker.click(); }
+            }}><CalendarDays size={18} aria-hidden="true" /></button>
         </div>
-
-        <div className="py-2">
-          <label className="flex items-start gap-3 cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={consentedToLink}
-              onChange={(event) => {
-                setConsentedToLink(event.target.checked);
-                if (event.target.checked) setConsentError("");
-              }}
-              className="mt-1 h-4 w-4 shrink-0 rounded border-line text-accent focus:ring-accent"
-            />
-            <span className="text-xs leading-relaxed text-slate">
-              I authorize Scorlo to retrieve, process, and cache my official academic records, including grades and calculated rankings. I confirm that I am the owner of this roll number.
-            </span>
-          </label>
-          {consentError ? (
-            <p className="mt-2 flex items-center gap-1.5 text-[12px] font-medium text-danger">
-              <AlertCircle className="h-3.5 w-3.5" />
-              <span>{consentError}</span>
-            </p>
-          ) : null}
-        </div>
-
-        <button
-          type="submit"
-          disabled={pending}
-          className="flex w-full items-center justify-center gap-2 rounded-[1.25rem] bg-ink px-4 py-4 text-sm font-semibold text-white shadow-[0_24px_45px_-28px_rgba(9,17,27,0.88)] disabled:opacity-60"
-        >
-          {pending ? <LoaderCircle className="h-4 w-4 animate-spin" /> : null}
-          {pending ? "Linking..." : link ? "Update academic link" : "Link academic record"}
-          {!pending ? <ChevronRight className="h-4 w-4" /> : null}
-        </button>
-      </form>
-
-      {link?.roll_no ? (
-        <div className="surface-2 rounded-[1.25rem] border border-line px-4 py-4 text-sm leading-7 text-slate">
-          Current roll number on this account: <span className="font-semibold text-ink">{link.roll_no}</span>
-        </div>
-      ) : null}
-
-    </div>
+        <small>Use day, month and year.</small>
+      </div>
+      <label className="onboarding-consent">
+        <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} disabled={pending} required />
+        <span>I authorize Scorlo to retrieve and process my academic records and confirm this roll number belongs to me.</span>
+      </label>
+      {error ? <p className="onboarding-error" role="alert">{error}</p> : null}
+      <button className="onboarding-submit" type="submit" disabled={pending}>
+        {pending ? <LoaderCircle size={18} className="animate-spin" /> : null}
+        {pending ? "Linking record…" : "Link academic record"}
+        {!pending ? <ChevronRight size={18} aria-hidden="true" /> : null}
+      </button>
+    </form>
   );
 }

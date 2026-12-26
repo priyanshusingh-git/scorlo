@@ -1,5 +1,5 @@
 export const SUPPORT_TYPES = ["wrong_data", "missing_record", "link_problem", "account_issue", "other"] as const;
-export const SUPPORT_STATUSES = ["open", "in_progress", "waiting", "resolved", "dismissed"] as const;
+export const SUPPORT_STATUSES = ["open", "in_progress", "resolved", "dismissed"] as const;
 export const SUPPORT_PRIORITIES = ["low", "normal", "high", "urgent"] as const;
 export type SupportIssueType = (typeof SUPPORT_TYPES)[number];
 export type SupportIssueStatus = (typeof SUPPORT_STATUSES)[number];
@@ -10,7 +10,7 @@ export const supportTypeLabels: Record<SupportIssueType, string> = {
   account_issue: "Account issue", other: "Other"
 };
 export const supportStatusLabels: Record<SupportIssueStatus, string> = {
-  open: "Open", in_progress: "In progress", waiting: "Awaiting student",
+  open: "Open", in_progress: "In progress",
   resolved: "Resolved", dismissed: "Dismissed"
 };
 

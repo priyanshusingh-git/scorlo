@@ -176,7 +176,7 @@ export async function listSupportIssuesForStudentPaginated({
       description,
       roll_no,
       link_status,
-      status,
+      CASE WHEN status = 'waiting' THEN 'in_progress' ELSE status END AS status,
       priority,
       admin_notes,
       COALESCE((
@@ -227,7 +227,7 @@ export async function listSupportIssuesForAdmin({
     FROM support_issues si
     JOIN app_users au ON au.id = si.app_user_id
     LEFT JOIN students st ON st.id = si.student_id
-    WHERE (${status} = '' OR si.status = ${status})
+    WHERE (${status} = '' OR si.status = ${status} OR (${status} = 'in_progress' AND si.status = 'waiting'))
       AND (${priority} = '' OR si.priority = ${priority})
       AND (${query} = '' OR si.title ILIKE ${search} OR au.email ILIKE ${search}
         OR st.name ILIKE ${search} OR si.roll_no ILIKE ${search})
@@ -246,7 +246,7 @@ export async function listSupportIssuesForAdmin({
       si.description,
       si.roll_no,
       si.link_status,
-      si.status,
+      CASE WHEN si.status = 'waiting' THEN 'in_progress' ELSE si.status END AS status,
       si.priority,
       si.assigned_admin_id::int,
       COALESCE(assigned.display_name, assigned.email) AS assigned_name,
@@ -258,7 +258,7 @@ export async function listSupportIssuesForAdmin({
     JOIN app_users au ON au.id = si.app_user_id
     LEFT JOIN students st ON st.id = si.student_id
     LEFT JOIN app_users assigned ON assigned.id = si.assigned_admin_id
-    WHERE (${status} = '' OR si.status = ${status})
+    WHERE (${status} = '' OR si.status = ${status} OR (${status} = 'in_progress' AND si.status = 'waiting'))
       AND (${priority} = '' OR si.priority = ${priority})
       AND (${query} = '' OR si.title ILIKE ${search} OR au.email ILIKE ${search}
         OR st.name ILIKE ${search} OR si.roll_no ILIKE ${search})
@@ -266,7 +266,7 @@ export async function listSupportIssuesForAdmin({
       CASE si.status
         WHEN 'open' THEN 0
         WHEN 'in_progress' THEN 1
-        WHEN 'waiting' THEN 2
+        WHEN 'waiting' THEN 1
         WHEN 'resolved' THEN 3
         ELSE 4
       END,
@@ -285,80 +285,12 @@ export async function listSupportIssuesForAdmin({
   } satisfies SupportIssueListResult<AdminSupportIssueRow>;
 }
 
-export async function updateSupportIssueForAdmin({
-  issueId,
-  status,
-  adminNotes,
-  adminUserId
-}: {
-  issueId: number;
-  status: SupportIssueStatus;
-  adminNotes: string | null;
-  adminUserId: number;
-}) {
-  await ensureSupportIssuesTable();
-  const sql = getSql();
-
-  const beforeRows = (await sql`
-    SELECT
-      id::int,
-      status,
-      admin_notes
-    FROM support_issues
-    WHERE id = ${issueId}
-    LIMIT 1
-  `) as Array<{ id: number; status: string; admin_notes: string | null }>;
-
-  const before = beforeRows[0] ?? null;
-  if (!before) {
-    throw new Error("Support issue not found.");
-  }
-
-  const rows = (await sql`
-    UPDATE support_issues
-    SET
-      status = ${status},
-      admin_notes = ${adminNotes},
-      updated_at = NOW(),
-      resolved_at = CASE
-        WHEN ${status} = 'resolved' THEN NOW()
-        ELSE NULL
-      END
-    WHERE id = ${issueId}
-    RETURNING
-      id::int AS id,
-      status,
-      admin_notes
-  `) as Array<{ id: number; status: string; admin_notes: string | null }>;
-
-  await sql`
-    INSERT INTO admin_audit_logs (
-      admin_user_id,
-      action_key,
-      target_table,
-      target_id,
-      before_json,
-      after_json
-    )
-    VALUES (
-      ${adminUserId},
-      'support_issues.update',
-      'support_issues',
-      ${String(issueId)},
-      ${JSON.stringify(before)}::jsonb,
-      ${JSON.stringify(rows[0] ?? null)}::jsonb
-    )
-  `;
-
-  return rows[0] ?? null;
-}
-
 export async function getSupportThread(issueId: number, studentUserId?: number): Promise<SupportThread | null> {
   await ensureSupportIssuesTable();
   const sql = getSql();
   const studentView = studentUserId !== undefined;
   const rows = (await sql`
-    SELECT si.id::int, si.title, si.description, si.issue_type, si.status, si.priority,
+    SELECT si.id::int, si.title, si.description, si.issue_type, CASE WHEN si.status = 'waiting' THEN 'in_progress' ELSE si.status END AS status, si.priority,
       si.created_at::text, si.updated_at::text, si.admin_notes,
       COALESCE(assigned.display_name, assigned.email) AS assigned_name
     FROM support_issues si
@@ -386,46 +318,57 @@ export async function getSupportThread(issueId: number, studentUserId?: number):
   return { ...thread, assigned_name: studentView ? null : thread.assigned_name, messages };
 }
 
-export async function addStudentSupportReply(issueId: number, userId: number, body: string) {
+export async function addSupportReply({
+  issueId, authorId, role, body
+}: { issueId: number; authorId: number; role: "student" | "admin"; body: string }) {
   await ensureSupportIssuesTable();
   const sql = getSql();
   const rows = (await sql`
-    WITH updated AS (
-      UPDATE support_issues SET
-        status = CASE WHEN status IN ('waiting', 'resolved', 'dismissed') THEN 'open' ELSE status END,
-        resolved_at = CASE WHEN status IN ('waiting', 'resolved', 'dismissed') THEN NULL ELSE resolved_at END,
-        updated_at = NOW()
-      WHERE id = ${issueId} AND app_user_id = ${userId}
+    WITH available AS (
+      SELECT id FROM support_issues
+      WHERE id = ${issueId}
+        AND status IN ('open', 'in_progress', 'waiting')
+        AND (${role} = 'admin' OR app_user_id = ${authorId})
+      FOR UPDATE
+    ), updated AS (
+      UPDATE support_issues SET updated_at = NOW()
+      WHERE id = (SELECT id FROM available)
+      RETURNING id
+    ), inserted AS (
+      INSERT INTO support_issue_messages (issue_id, author_user_id, author_role, visibility, body)
+      SELECT id, ${authorId}, ${role}, 'public', ${body} FROM updated
+      RETURNING id, issue_id
+    ), audit AS (
+      INSERT INTO admin_audit_logs (admin_user_id, action_key, target_table, target_id, before_json, after_json)
+      SELECT ${authorId}, 'support_issues.reply', 'support_issues', inserted.issue_id::text,
+        NULL::jsonb,
+        jsonb_build_object('message_id', inserted.id, 'visibility', 'public')
+      FROM inserted
+      WHERE ${role === "admin"}::boolean
       RETURNING id
     )
-    INSERT INTO support_issue_messages (issue_id, author_user_id, author_role, visibility, body)
-    SELECT id, ${userId}, 'student', 'public', ${body} FROM updated
-    RETURNING id::int
+    SELECT id::int FROM inserted
   `) as Array<{ id: number }>;
   return Boolean(rows[0]);
 }
 
 export async function updateSupportThread({
-  issueId, adminId, status, priority, assignToMe, body, visibility = "public"
+  issueId, adminId, status, priority
 }: {
   issueId: number;
   adminId: number;
   status?: SupportIssueStatus;
   priority?: SupportPriority;
-  assignToMe?: boolean;
-  body?: string;
-  visibility?: "public" | "internal";
 }) {
   await ensureSupportIssuesTable();
   const sql = getSql();
   const rows = (await sql`
     WITH previous AS (
-      SELECT id, status, priority, assigned_admin_id FROM support_issues WHERE id = ${issueId} FOR UPDATE
+      SELECT id, status, priority, assigned_admin_id FROM support_issues WHERE id = ${issueId} AND status NOT IN ('resolved', 'dismissed') FOR UPDATE
     ), updated AS (
       UPDATE support_issues SET
         status = COALESCE(${status ?? null}::varchar, status),
         priority = COALESCE(${priority ?? null}::varchar, priority),
-        assigned_admin_id = CASE WHEN ${assignToMe === true} THEN ${adminId} ELSE assigned_admin_id END,
         resolved_at = CASE
           WHEN ${status ?? null}::varchar IN ('resolved', 'dismissed') THEN COALESCE(resolved_at, NOW())
           WHEN ${status ?? null}::varchar IS NOT NULL THEN NULL
@@ -433,17 +376,11 @@ export async function updateSupportThread({
         updated_at = NOW()
       WHERE id = (SELECT id FROM previous)
       RETURNING id, status, priority, assigned_admin_id
-    ), message AS (
-      INSERT INTO support_issue_messages (issue_id, author_user_id, author_role, visibility, body)
-      SELECT id, ${adminId}, 'admin', ${visibility}, ${body ?? ""} FROM updated
-      WHERE ${Boolean(body)}
-      RETURNING id
     ), audit AS (
       INSERT INTO admin_audit_logs (admin_user_id, action_key, target_table, target_id, before_json, after_json)
       SELECT ${adminId}, 'support_issues.update', 'support_issues', updated.id::text,
         jsonb_build_object('status', previous.status, 'priority', previous.priority, 'assigned_admin_id', previous.assigned_admin_id),
-        jsonb_build_object('status', updated.status, 'priority', updated.priority, 'assigned_admin_id', updated.assigned_admin_id,
-          'message_added', ${Boolean(body)}::boolean, 'visibility', ${visibility}::text)
+        jsonb_build_object('status', updated.status, 'priority', updated.priority, 'assigned_admin_id', updated.assigned_admin_id)
       FROM updated JOIN previous ON previous.id = updated.id
       RETURNING id
     )

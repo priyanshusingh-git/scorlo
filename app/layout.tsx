@@ -2,19 +2,13 @@ import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { PerformanceReporter } from "@/components/performance-reporter";
 import { NavigationLoader } from "@/components/navigation-loader";
-import { Host_Grotesk, Instrument_Serif } from "next/font/google";
+import localFont from "next/font/local";
 import { PwaRegister } from "@/components/pwa-register";
 import { ToastProvider } from "@/components/toast-provider";
 import "./globals.css";
 
-const hostGrotesk = Host_Grotesk({
-  subsets: ["latin"],
-  variable: "--font-ui",
-  display: "swap"
-});
-
-const instrumentSerif = Instrument_Serif({
-  subsets: ["latin"],
+const instrumentSerif = localFont({
+  src: "./fonts/instrument-serif-latin.woff2",
   variable: "--font-display",
   weight: "400",
   display: "swap",
@@ -37,7 +31,7 @@ export const metadata: Metadata = {
     icon: [
       { url: "/favicon-32x32.png", sizes: "32x32" },
       { url: "/favicon-48x48.png", sizes: "48x48" },
-      { url: "/icon.png" }
+      { url: "/favicon-64x64.png", sizes: "64x64" }
     ],
     apple: "/icons/apple-touch-icon.png"
   }
@@ -46,14 +40,13 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  themeColor: "#f6f2ea"
+  themeColor: "#f2ede5"
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${hostGrotesk.variable} ${instrumentSerif.variable}`}>
+      <body className={instrumentSerif.variable}>
         <script
           dangerouslySetInnerHTML={{
             __html: `

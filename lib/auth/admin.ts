@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { getCurrentSessionUser } from "@/lib/auth/session";
 import {
@@ -9,7 +10,7 @@ import {
   isMainAdminStaff
 } from "@/lib/staff-access";
 
-export async function getCurrentAdminSessionUser() {
+export const getCurrentAdminSessionUser = cache(async () => {
   const user = await getCurrentSessionUser();
   const staffProfile = await getStaffProfileForAppUser(user);
 
@@ -21,7 +22,7 @@ export async function getCurrentAdminSessionUser() {
     ...user,
     staff_profile: staffProfile
   } satisfies AdminSessionUser;
-}
+});
 
 export function isMainAdminUser(user: { staff_profile: { staff_type: "main_admin" | "hod" | "teacher" | "placement_cell" } }) {
   return isMainAdminStaff(user);

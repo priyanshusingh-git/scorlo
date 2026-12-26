@@ -12,7 +12,6 @@ export function NavigationLoader() {
   const interval = useRef<number | null>(null);
   const timeout = useRef<number | null>(null);
   const hideTimer = useRef<number | null>(null);
-  const restoreTab = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     function clearTimers() {
@@ -22,67 +21,12 @@ export function NavigationLoader() {
       interval.current = timeout.current = hideTimer.current = null;
     }
 
-    function startTabLoader() {
-      if (restoreTab.current) return;
-      const icons = Array.from(document.querySelectorAll<HTMLLinkElement>('link[rel~="icon"]'));
-      const saved = icons.map((link) => ({
-        link, href: link.getAttribute("href"), type: link.getAttribute("type"), sizes: link.getAttribute("sizes")
-      }));
-      const title = document.title;
-      const canvas = document.createElement("canvas");
-      canvas.width = canvas.height = 32;
-      const ctx = canvas.getContext("2d");
-      let frame = 0;
-      let lastTitle = title;
-      const frames = ["◐", "◓", "◑", "◒"];
-      const draw = () => {
-        frame = (frame + 1) % frames.length;
-        if (document.title === lastTitle) {
-          lastTitle = `${frames[frame]} ${title}`;
-          document.title = lastTitle;
-        }
-        if (!ctx) return;
-        ctx.clearRect(0, 0, 32, 32);
-        ctx.fillStyle = "#17283a";
-        ctx.beginPath();
-        ctx.arc(16, 16, 15, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = "#e9b95c";
-        ctx.lineWidth = 4;
-        ctx.lineCap = "round";
-        ctx.beginPath();
-        const angle = frame * Math.PI / 2;
-        ctx.arc(16, 16, 9, angle, angle + Math.PI * 1.4);
-        ctx.stroke();
-        const url = canvas.toDataURL("image/png");
-        for (const icon of icons) {
-          icon.type = "image/png";
-          icon.setAttribute("sizes", "32x32");
-          icon.href = url;
-        }
-      };
-      draw();
-      const tabTimer = window.setInterval(draw, 250);
-      restoreTab.current = () => {
-        window.clearInterval(tabTimer);
-        if (document.title === lastTitle) document.title = title;
-        for (const item of saved) {
-          for (const [key, value] of [["href", item.href], ["type", item.type], ["sizes", item.sizes]] as const) {
-            if (value === null) item.link.removeAttribute(key);
-            else item.link.setAttribute(key, value);
-          }
-        }
-        restoreTab.current = null;
-      };
-    }
-
     function start() {
       clearTimers();
       if (!active.current) {
         active.current = true;
         setProgress(8);
         setVisible(true);
-        startTabLoader();
       }
       interval.current = window.setInterval(() => {
         setProgress((value) => Math.min(88, value + Math.max(1, (90 - value) * 0.12)));
@@ -95,7 +39,6 @@ export function NavigationLoader() {
       if (!active.current) return;
       active.current = false;
       setProgress(100);
-      restoreTab.current?.();
       hideTimer.current = window.setTimeout(() => {
         setVisible(false);
         setProgress(0);
@@ -126,7 +69,6 @@ export function NavigationLoader() {
       window.removeEventListener("scorlo:loading", handleLoading);
       window.removeEventListener("pageshow", finish);
       clearTimers();
-      restoreTab.current?.();
       active.current = false;
     };
   }, []);

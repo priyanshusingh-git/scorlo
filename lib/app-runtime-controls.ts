@@ -1,7 +1,6 @@
 import "server-only";
 
 import { getSql } from "@/lib/db";
-import { prisma } from "@/lib/prisma";
 
 export type AppRuntimeControls = {
   signupsEnabled: boolean;
@@ -9,8 +8,7 @@ export type AppRuntimeControls = {
 };
 
 const APP_RUNTIME_SETTINGS_ID = 1;
-
-let schemaReadyPromise: Promise<void> | null = null;
+const CONTROLS_CACHE_TTL_MS = 5000;
 
 function toControls(settings: {
   signupsEnabled: boolean;
@@ -22,24 +20,13 @@ function toControls(settings: {
   };
 }
 
-export async function ensureAppRuntimeControlsSchema() {
-  if (process.env.NODE_ENV === "production") {
-    return;
-  }
-
-  if (schemaReadyPromise) {
-    await schemaReadyPromise;
-    return;
-  }
-
-  schemaReadyPromise = (async () => {
-    // Schema is managed statically via Prisma. No-op to avoid database DDL overhead.
-  })();
-  return schemaReadyPromise;
-}
-
 let cachedControls: AppRuntimeControls | null = null;
 let controlsCacheExpiry = 0;
+
+export function invalidateAppRuntimeControlsCache() {
+  cachedControls = null;
+  controlsCacheExpiry = 0;
+}
 
 export async function getAppRuntimeControls() {
   const now = Date.now();
@@ -64,7 +51,7 @@ export async function getAppRuntimeControls() {
   });
 
   cachedControls = controls;
-  controlsCacheExpiry = now + 30000; // 30 seconds
+  controlsCacheExpiry = now + CONTROLS_CACHE_TTL_MS;
 
   return controls;
 }

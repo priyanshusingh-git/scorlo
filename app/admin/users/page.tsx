@@ -95,33 +95,41 @@ async function UpdatedUsersList({
     linkStatus: user.link_status,
     verified: user.email_verified,
     dashboardEnabled: user.dashboard_access_enabled,
-    management: (
+    overview: <AdminUserDashboardAccessForm userId={user.id} initialEnabled={user.dashboard_access_enabled} />,
+    academic: user.student_link_id || user.latest_request_id ? (
       <>
-        <AdminUserDashboardAccessForm userId={user.id} initialEnabled={user.dashboard_access_enabled} />
         {user.student_link_id ? (
-          <AdminLinkForm
-            linkId={user.student_link_id}
-            initialRollNo={user.link_roll_no ?? ""}
-            initialDob={user.link_dob ?? ""}
-            initialStatus={user.link_status ?? "pending_data"}
-          />
+          <div className="user-manage-subsection">
+            <h4>Student link</h4>
+            <AdminLinkForm
+              linkId={user.student_link_id}
+              initialRollNo={user.link_roll_no ?? ""}
+              initialDob={user.link_dob ?? ""}
+              initialStatus={user.link_status ?? "pending_data"}
+            />
+          </div>
         ) : null}
         {user.latest_request_id ? (
-          <AdminDataRequestForm
-            requestId={user.latest_request_id}
-            initialRollNo={user.latest_request_roll_no ?? user.link_roll_no ?? ""}
-            initialDob={user.latest_request_dob ?? user.link_dob ?? ""}
-            initialStatus={user.latest_request_status ?? "pending"}
-            initialNotes={user.latest_request_notes}
-          />
+          <div className="user-manage-subsection">
+            <h4>Verification request</h4>
+            <AdminDataRequestForm
+              requestId={user.latest_request_id}
+              initialRollNo={user.latest_request_roll_no ?? user.link_roll_no ?? ""}
+              initialDob={user.latest_request_dob ?? user.link_dob ?? ""}
+              initialStatus={user.latest_request_status ?? "pending"}
+              initialNotes={user.latest_request_notes}
+            />
+          </div>
         ) : null}
-        <AdminDangerButton
-          label="Delete user"
-          url={`/api/admin/users/${user.id}`}
-          confirmMessage={`Delete user ${user.email}? This will cascade linked app-owned rows.`}
-          successMessage="User deleted."
-        />
       </>
+    ) : null,
+    accountActions: (
+      <AdminDangerButton
+        label="Delete user"
+        url={`/api/admin/users/${user.id}`}
+        confirmMessage={`Delete user ${user.email}? This will cascade linked app-owned rows.`}
+        successMessage="User deleted."
+      />
     )
   }));
 

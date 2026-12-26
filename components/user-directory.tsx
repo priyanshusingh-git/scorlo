@@ -6,7 +6,7 @@ import { DirectoryPagination } from "@/components/directory-pagination";
 import { UserSearch } from "@/components/user-search";
 import { UserDirectoryFilterControl } from "@/components/user-directory-filters";
 import type { UserDirectoryFilters } from "@/lib/user-directory-filters";
-import { LayoutGrid, List, Settings2, X } from "lucide-react";
+import { GraduationCap, LayoutGrid, List, Settings2, UserRound, X } from "lucide-react";
 import { StatusBadge } from "@/components/status-badge";
 
 type UserEntry = {
@@ -17,23 +17,69 @@ type UserEntry = {
   linkStatus: string | null;
   verified: boolean;
   dashboardEnabled: boolean;
-  management: React.ReactNode;
+  overview: React.ReactNode;
+  academic: React.ReactNode;
+  accountActions: React.ReactNode;
 };
 
 function UserManage({ entry }: { entry: UserEntry }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const [section, setSection] = useState<"overview" | "academic" | "actions">("overview");
+  const sections = [
+    { key: "overview", label: "Overview" },
+    { key: "academic", label: "Academic record" },
+    { key: "actions", label: "Account actions" }
+  ] as const;
+
   return (
     <>
       <button ref={trigger} type="button" className="staff-manage-button" title="Manage" aria-label={`Manage ${entry.name}`} onClick={() => dialog.current?.showModal()}>
         <Settings2 size={17} aria-hidden="true" />
       </button>
-      <dialog ref={dialog} className="staff-manage-dialog" aria-label={`Manage ${entry.name}`} onClose={() => trigger.current?.focus()}>
-        <div className="staff-dialog-heading">
-          <div><h2>Manage user</h2><p>{entry.name}</p></div>
-          <button type="button" className="staff-dialog-close" aria-label="Close dialog" onClick={() => dialog.current?.close()}><X size={19} /></button>
+      <dialog ref={dialog} className="user-manage-dialog" aria-label={`Manage ${entry.name}`} onClose={() => {
+        setSection("overview");
+        trigger.current?.focus();
+      }}>
+        <header className="user-manage-header">
+          <div className="user-manage-heading">
+            <div className="user-manage-avatar" aria-hidden="true">{entry.name.slice(0, 1).toUpperCase()}</div>
+            <div className="user-manage-identity">
+              <p>Manage user</p>
+              <h2>{entry.name}</h2>
+              <span>{entry.email}</span>
+            </div>
+          </div>
+          <button type="button" className="user-manage-close" aria-label="Close manage user" onClick={() => dialog.current?.close()}><X size={19} /></button>
+        </header>
+        <nav className="user-manage-tabs" aria-label="Manage user sections">
+          {sections.map(({ key, label }) => <button key={key} type="button" aria-pressed={section === key}
+            onClick={() => setSection(key)}>{label}</button>)}
+        </nav>
+        <div className="user-manage-content">
+          <section hidden={section !== "overview"} className="user-manage-section">
+            <h3><UserRound size={17} aria-hidden="true" /> Account overview</h3>
+            <div className="user-manage-facts">
+              <div><span>Email verification</span><StatusBadge tone={entry.verified ? "success" : "warning"}>{entry.verified ? "Verified" : "Unverified"}</StatusBadge></div>
+              <div><span>Academic link</span><StatusBadge tone={entry.linkStatus === "linked" ? "success" : "warning"}>{entry.linkStatus?.replaceAll("_", " ") ?? "No link"}</StatusBadge></div>
+              <div><span>Roll number</span><strong>{entry.roll ?? "—"}</strong></div>
+            </div>
+            <div className="user-manage-form">{entry.overview}</div>
+          </section>
+          <section hidden={section !== "academic"} className="user-manage-section">
+            <h3><GraduationCap size={18} aria-hidden="true" /> Academic record</h3>
+            {entry.academic ? <div className="user-manage-form">{entry.academic}</div> :
+              <p className="user-manage-empty">No academic link or pending request is available.</p>}
+          </section>
+          <section hidden={section !== "actions"} className="user-manage-section">
+            <h3>Account actions</h3>
+            <div className="user-manage-danger">
+              <strong>Delete account</strong>
+              <p>Deleting this user also removes linked app records.</p>
+              {entry.accountActions}
+            </div>
+          </section>
         </div>
-        <div className="staff-dialog-body">{entry.management}</div>
       </dialog>
     </>
   );

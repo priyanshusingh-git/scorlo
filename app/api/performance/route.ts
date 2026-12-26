@@ -1,4 +1,6 @@
+import { headers } from "next/headers";
 import { z } from "zod";
+import { rateLimit } from "@/lib/rate-limiter";
 
 const metricSchema = z.object({
   name: z.enum(["CLS", "FCP", "INP", "LCP", "TTFB", "FID"]),
@@ -13,6 +15,17 @@ const metricSchema = z.object({
 export async function POST(request: Request) {
   if (process.env.NODE_ENV !== "production" || process.env.PERFORMANCE_MONITORING_ENABLED === "false") {
     return new Response(null, { status: 204 });
+  }
+  const head = await headers();
+  const forwardedFor = head.get("x-forwarded-for");
+  const ip = forwardedFor?.split(",")[0]?.trim() || head.get("x-real-ip") || "anonymous";
+  const limit = await rateLimit(ip, {
+    scope: "web_vitals_ingest",
+    limit: 60,
+    windowMs: 60 * 1000
+  });
+  if (!limit.success) {
+    return new Response(null, { status: 429 });
   }
   const length = Number(request.headers.get("content-length") ?? 0);
   if (length > 1024) return new Response(null, { status: 413 });

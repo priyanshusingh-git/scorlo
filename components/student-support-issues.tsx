@@ -47,10 +47,10 @@ export function StudentSupportIssues() {
   if (loading) return <p role="status" className="support-thread-loading"><LoaderCircle size={16} className="animate-spin" /> Loading tickets…</p>;
   if (error) return <div><p role="alert" className="support-error">{error}</p><button className="support-thread-trigger" onClick={() => setRevision((value) => value + 1)}>Retry</button></div>;
   return <div className="support-ticket-list">
-    {issues.length ? issues.map((issue) => <article key={issue.id} className="support-ticket-card">
+    {issues.length ? issues.map((issue) => <article key={issue.id} className="support-ticket-card" data-status={issue.status}>
       <div className="support-ticket-top">
         <div className="support-ticket-heading">
-          <p className="support-ticket-id">Ticket #{issue.id} · {formatDateTimeLabel(issue.created_at)}</p>
+          <p className="support-ticket-id">Issue #{issue.id} · {formatDateTimeLabel(issue.created_at)}</p>
           <h3>{issue.title}</h3>
         </div>
         <SupportThreadDialog issueId={issue.id} audience="student" />
@@ -58,7 +58,6 @@ export function StudentSupportIssues() {
       <div className="support-ticket-badges">
         <SupportStatusBadge status={issue.status} />
         <StatusBadge tone="info">{supportTypeLabels[issue.issue_type]}</StatusBadge>
-        {issue.last_reply_role === "admin" ? <span className="support-assignee">Last reply from support</span> : null}
       </div>
     </article>) : <p className="support-empty">You haven’t submitted any tickets yet.</p>}
     {total > pageSize ? <div className="support-pagination">

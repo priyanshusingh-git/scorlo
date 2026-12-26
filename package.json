@@ -6,7 +6,8 @@
     "dev": "next dev --webpack",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "echo \"ESLint not configured; running typecheck\" && tsc --noEmit",
+    "typecheck": "tsc --noEmit",
     "prisma:generate": "prisma generate",
     "prisma:format": "prisma format",
     "prisma:studio": "prisma studio",
@@ -26,12 +27,12 @@
     "firebase-admin": "^13.7.0",
     "jspdf": "^4.2.1",
     "lucide-react": "^0.542.0",
-    "next": "^16.2.1",
+    "next": "^16.5.3",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
     "server-only": "^0.0.1",
     "xlsx": "^0.18.5",
-    "zod": "^4.3.6"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^22.18.3",

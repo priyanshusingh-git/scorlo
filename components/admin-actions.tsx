@@ -1,8 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle, LoaderCircle } from "lucide-react";
+import { AlertCircle, Eye, EyeOff, LoaderCircle } from "lucide-react";
 import { useToast } from "@/components/toast-provider";
 
 function getErrorMessage(error: unknown) {
@@ -11,11 +11,25 @@ function getErrorMessage(error: unknown) {
 
 function useConfirmDialog() {
   const resolverRef = useRef<((value: boolean) => void) | null>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const [dialogState, setDialogState] = useState<{
     title: string;
     description: string;
     confirmLabel: string;
   } | null>(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialogState || !dialog) return;
+    if (!dialog.open) {
+      dialog.showModal();
+    }
+    return () => {
+      if (dialog.open) {
+        dialog.close();
+      }
+    };
+  }, [dialogState]);
 
   async function confirm({
     title = "Confirm action",
@@ -37,14 +51,32 @@ function useConfirmDialog() {
   }
 
   function closeWith(result: boolean) {
+    const dialog = dialogRef.current;
+    if (dialog?.open) {
+      dialog.close();
+    }
     resolverRef.current?.(result);
     resolverRef.current = null;
     setDialogState(null);
   }
 
   const dialog = dialogState ? (
-    <div className="fixed inset-0 z-[110] flex items-end justify-center bg-ink/40 px-4 pb-4 pt-10 backdrop-blur-[2px] sm:items-center">
-      <div className="w-full max-w-md rounded-[1.5rem] border border-line bg-surface px-5 py-5 shadow-[0_28px_70px_-34px_rgba(16,32,49,0.48)]">
+    <dialog
+      ref={dialogRef}
+      aria-modal="true"
+      aria-label={dialogState.title}
+      onCancel={(event) => {
+        event.preventDefault();
+        closeWith(false);
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) {
+          closeWith(false);
+        }
+      }}
+      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-[1.5rem] border border-line bg-surface p-0 shadow-[0_28px_70px_-34px_rgba(16,32,49,0.48)] backdrop:bg-ink/40 backdrop:backdrop-blur-[2px]"
+    >
+      <div className="px-5 py-5">
         <div className="flex items-start gap-3">
           <div className="mt-0.5 rounded-full bg-warning-soft p-2 text-warning">
             <AlertCircle className="h-4 w-4" />
@@ -71,7 +103,7 @@ function useConfirmDialog() {
           </button>
         </div>
       </div>
-    </div>
+    </dialog>
   ) : null;
 
   return {
@@ -151,49 +183,6 @@ function useAdminRequest() {
   }
 
   return { pending, run, dialog };
-}
-
-export function AdminUserRoleForm({
-  userId,
-  currentRole
-}: {
-  userId: number;
-  currentRole: "student" | "admin";
-}) {
-  const [role, setRole] = useState(currentRole);
-  const { pending, run, dialog } = useAdminRequest();
-
-  return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <select
-          value={role}
-          onChange={(event) => setRole(event.target.value as "student" | "admin")}
-          className="rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink"
-          disabled={pending}
-        >
-          <option value="student">student</option>
-          <option value="admin">admin</option>
-        </select>
-        <button
-          type="button"
-          disabled={pending}
-          onClick={() =>
-            run({
-              url: `/api/admin/users/${userId}`,
-              method: "PATCH",
-              body: { role },
-              successMessage: "Role updated."
-            })
-          }
-          className="inline-flex items-center gap-2 rounded-xl bg-ink px-3 py-2 text-sm font-semibold text-white disabled:opacity-60"
-        >
-          {pending ? "Saving..." : "Update role"}
-        </button>
-      </div>
-      {dialog}
-    </div>
-  );
 }
 
 export function AdminDangerButton({
@@ -349,6 +338,7 @@ export function AdminUserDashboardAccessForm({
   const { pending, run, dialog } = useAdminRequest();
 
   async function setDashboardAccess(nextEnabled: boolean) {
+    const previousEnabled = enabled;
     setEnabled(nextEnabled);
     const success = await run({
       url: `/api/admin/users/${userId}`,
@@ -358,7 +348,7 @@ export function AdminUserDashboardAccessForm({
     });
 
     if (!success) {
-      setEnabled(initialEnabled);
+      setEnabled(previousEnabled);
     }
   }
 
@@ -367,19 +357,11 @@ export function AdminUserDashboardAccessForm({
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
-          disabled={pending || enabled}
-          onClick={() => void setDashboardAccess(true)}
-          className="inline-flex items-center gap-2 rounded-xl bg-success px-3 py-2 text-sm font-semibold text-white disabled:opacity-60"
+          disabled={pending}
+          onClick={() => void setDashboardAccess(!enabled)}
+          className={enabled ? "inline-flex items-center gap-2 rounded-xl border border-danger/30 bg-danger-soft px-3 py-2 text-sm font-semibold text-danger disabled:opacity-60" : "inline-flex items-center gap-2 rounded-xl bg-success px-3 py-2 text-sm font-semibold text-white disabled:opacity-60"}
         >
-          Enable dashboard
-        </button>
-        <button
-          type="button"
-          disabled={pending || !enabled}
-          onClick={() => void setDashboardAccess(false)}
-          className="inline-flex items-center gap-2 rounded-xl border border-danger/30 bg-danger-soft px-3 py-2 text-sm font-semibold text-danger disabled:opacity-60"
-        >
-          Disable dashboard
+          {pending ? "Updating..." : enabled ? "Disable dashboard" : "Enable dashboard"}
         </button>
       </div>
       {dialog}
@@ -525,52 +507,67 @@ export function AdminStaffProfileForm({
   const [branchName, setBranchName] = useState(initialBranchName ?? "");
   const [status, setStatus] = useState(initialStatus);
   const { pending, run, dialog } = useAdminRequest();
+  const normalizedInitialBranch = initialStaffType === "placement_cell" ? "" : (initialBranchName ?? "");
+  const normalizedBranch = staffType === "placement_cell" ? "" : branchName;
+  const changed =
+    staffType !== initialStaffType ||
+    normalizedBranch !== normalizedInitialBranch ||
+    status !== initialStatus;
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
-        <select
-          value={staffType}
-          onChange={(event) => {
-            const nextType = event.target.value as "hod" | "teacher" | "placement_cell";
-            setStaffType(nextType);
-            if (nextType === "placement_cell") {
-              setBranchName("");
-            }
-          }}
-          className="rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink"
-          disabled={pending}
-        >
-          <option value="hod">HOD</option>
-          <option value="teacher">Teacher</option>
-          <option value="placement_cell">Placement cell</option>
-        </select>
-        <select
-          value={branchName}
-          onChange={(event) => setBranchName(event.target.value)}
-          className="rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink"
-          disabled={pending || staffType === "placement_cell"}
-        >
-          <option value="">{staffType === "placement_cell" ? "No branch scope" : "Select branch"}</option>
-          {availableBranches.map((option) => (
-            <option key={option} value={option}>
-              {option}
-            </option>
-          ))}
-        </select>
-        <select
-          value={status}
-          onChange={(event) => setStatus(event.target.value as "active" | "suspended")}
-          className="rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink"
-          disabled={pending}
-        >
-          <option value="active">active</option>
-          <option value="suspended">suspended</option>
-        </select>
+        <label className="block space-y-1">
+          <span className="block text-xs font-medium text-slate">Staff role</span>
+          <select
+            value={staffType}
+            onChange={(event) => {
+              const nextType = event.target.value as "hod" | "teacher" | "placement_cell";
+              setStaffType(nextType);
+              if (nextType === "placement_cell") {
+                setBranchName("");
+              }
+            }}
+            className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink"
+            disabled={pending}
+          >
+            <option value="hod">HOD</option>
+            <option value="teacher">Teacher</option>
+            <option value="placement_cell">Placement cell</option>
+          </select>
+        </label>
+        <label className="block space-y-1">
+          <span className="block text-xs font-medium text-slate">Branch</span>
+          <select
+            value={branchName}
+            onChange={(event) => setBranchName(event.target.value)}
+            className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink"
+            disabled={pending || staffType === "placement_cell"}
+          >
+            <option value="">{staffType === "placement_cell" ? "No branch scope" : "Select branch"}</option>
+            {availableBranches.map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="block space-y-1">
+          <span className="block text-xs font-medium text-slate">Status</span>
+          <select
+            value={status}
+            onChange={(event) => setStatus(event.target.value as "active" | "suspended")}
+            className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink"
+            disabled={pending}
+          >
+            <option value="active">active</option>
+            <option value="suspended">suspended</option>
+          </select>
+        </label>
       </div>
       <button
         type="button"
-        disabled={pending}
+        disabled={pending || !changed}
         onClick={() =>
           run({
             url: `/api/admin/admins/${userId}`,
@@ -589,6 +586,138 @@ export function AdminStaffProfileForm({
   );
 }
 
+export function AdminStaffPasswordForm({
+  userId,
+  email
+}: {
+  userId: number;
+  email: string;
+}) {
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const { pending, run, dialog } = useAdminRequest();
+
+  const passwordInputId = `staff-new-password-${userId}`;
+  const confirmInputId = `staff-confirm-password-${userId}`;
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (password.length < 8) {
+      setError("Password must be at least 8 characters.");
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setError("Passwords do not match.");
+      return;
+    }
+
+    setError(null);
+    const success = await run({
+      url: `/api/admin/admins/${userId}/password`,
+      method: "PATCH",
+      body: { password },
+      successMessage: "Staff password updated."
+    });
+
+    if (success) {
+      setPassword("");
+      setConfirmPassword("");
+      setShowPassword(false);
+      setShowConfirmPassword(false);
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-3">
+      <input
+        type="email"
+        name="username"
+        value={email}
+        readOnly
+        autoComplete="username"
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden="true"
+      />
+      <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+        <div className="space-y-1">
+          <label htmlFor={passwordInputId} className="block text-xs font-medium text-slate">
+            New password
+          </label>
+          <div className="relative">
+            <input
+              id={passwordInputId}
+              type={showPassword ? "text" : "password"}
+              value={password}
+              onChange={(event) => {
+                setPassword(event.target.value);
+                if (error) setError(null);
+              }}
+              className="w-full rounded-xl border border-line bg-surface py-2 pl-3 pr-10 text-sm text-ink"
+              placeholder="Min 8 characters"
+              autoComplete="new-password"
+              disabled={pending}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((value) => !value)}
+              className="absolute inset-y-0 right-0 flex items-center px-3 text-slate hover:text-ink"
+              aria-label={showPassword ? "Hide new password" : "Show new password"}
+              disabled={pending}
+            >
+              {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
+            </button>
+          </div>
+        </div>
+        <div className="space-y-1">
+          <label htmlFor={confirmInputId} className="block text-xs font-medium text-slate">
+            Confirm password
+          </label>
+          <div className="relative">
+            <input
+              id={confirmInputId}
+              type={showConfirmPassword ? "text" : "password"}
+              value={confirmPassword}
+              onChange={(event) => {
+                setConfirmPassword(event.target.value);
+                if (error) setError(null);
+              }}
+              className="w-full rounded-xl border border-line bg-surface py-2 pl-3 pr-10 text-sm text-ink"
+              placeholder="Re-enter password"
+              autoComplete="new-password"
+              disabled={pending}
+            />
+            <button
+              type="button"
+              onClick={() => setShowConfirmPassword((value) => !value)}
+              className="absolute inset-y-0 right-0 flex items-center px-3 text-slate hover:text-ink"
+              aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
+              disabled={pending}
+            >
+              {showConfirmPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
+            </button>
+          </div>
+        </div>
+      </div>
+      {error ? <p className="text-xs font-medium text-danger" role="alert">{error}</p> : null}
+      <button
+        type="submit"
+        disabled={pending || !password || !confirmPassword}
+        className="inline-flex items-center gap-2 rounded-xl bg-ink px-3 py-2 text-sm font-semibold text-white disabled:opacity-60"
+      >
+        {pending ? <LoaderCircle className="h-4 w-4 animate-spin" /> : null}
+        <span>{pending ? "Updating..." : "Update password"}</span>
+      </button>
+      {dialog}
+    </form>
+  );
+}
+
 export function AdminLinkForm({
   linkId,
   initialRollNo,
@@ -604,6 +733,7 @@ export function AdminLinkForm({
   const [dob, setDob] = useState(initialDob);
   const [status, setStatus] = useState(initialStatus);
   const { pending, run, dialog } = useAdminRequest();
+  const changed = rollNo !== initialRollNo || dob !== initialDob || status !== initialStatus;
 
   return (
     <div className="space-y-2">
@@ -636,7 +766,7 @@ export function AdminLinkForm({
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
-          disabled={pending}
+          disabled={pending || !changed}
           onClick={() =>
             run({
               url: `/api/admin/links/${linkId}`,

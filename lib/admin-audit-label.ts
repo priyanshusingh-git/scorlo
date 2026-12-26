@@ -9,7 +9,8 @@ const actionLabels: Record<string, string> = {
   "student_links.delete": "Deleted student link",
   "data_requests.update": "Updated data request",
   "data_requests.delete": "Deleted data request",
-  "support_issues.update": "Updated support issue"
+  "support_issues.update": "Updated support issue",
+  "staff.password_update": "Changed staff password"
 };
 
 const tableLabels: Record<string, string> = {

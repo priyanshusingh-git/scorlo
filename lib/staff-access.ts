@@ -113,7 +113,10 @@ export async function ensureStaffAccessSchema() {
       CREATE INDEX IF NOT EXISTS ix_staff_profiles_staff_type
       ON staff_profiles(staff_type)
     `);
-  })();
+  })().catch((error) => {
+    schemaReadyPromise = null;
+    throw error;
+  });
 
   await schemaReadyPromise;
 }
@@ -125,8 +128,36 @@ export async function getStaffProfileForAppUser(appUser: AppUser | null) {
 
   await ensureStaffAccessSchema();
   const sql = getSql();
+  const isMainAdmin = isMainAdminEmail(appUser.email);
 
-  const bootstrapStaffType: StaffType = isMainAdminEmail(appUser.email) ? "main_admin" : "placement_cell";
+  const existingRows = (await sql`
+    SELECT
+      app_user_id::int,
+      staff_type,
+      branch_name,
+      status,
+      created_by_user_id::int,
+      created_at::text,
+      updated_at::text
+    FROM staff_profiles
+    WHERE app_user_id = ${appUser.id}
+    LIMIT 1
+  `) as Array<{
+    app_user_id: number;
+    staff_type: string;
+    branch_name: string | null;
+    status: string;
+    created_by_user_id: number | null;
+    created_at: string;
+    updated_at: string;
+  }>;
+
+  const existing = existingRows[0];
+  if (existing && (!isMainAdmin || existing.staff_type === "main_admin")) {
+    return toStaffProfile(existing);
+  }
+
+  const bootstrapStaffType: StaffType = isMainAdmin ? "main_admin" : "placement_cell";
 
   const rows = (await sql`
     INSERT INTO staff_profiles (app_user_id, staff_type, status)
@@ -134,11 +165,11 @@ export async function getStaffProfileForAppUser(appUser: AppUser | null) {
     ON CONFLICT (app_user_id)
     DO UPDATE SET
       staff_type = CASE
-        WHEN ${isMainAdminEmail(appUser.email)} THEN 'main_admin'
+        WHEN ${isMainAdmin} THEN 'main_admin'
         ELSE staff_profiles.staff_type
       END,
       updated_at = CASE
-        WHEN ${isMainAdminEmail(appUser.email)} THEN NOW()
+        WHEN ${isMainAdmin} THEN NOW()
         ELSE staff_profiles.updated_at
       END
     RETURNING

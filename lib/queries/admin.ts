@@ -1,7 +1,6 @@
-import type { UserDirectoryFilters } from "@/lib/user-directory-filters";
 import "server-only";
 
-
+import type { UserDirectoryFilters } from "@/lib/user-directory-filters";
 import { MAIN_ADMIN_EMAIL, MAIN_ADMIN_NAME } from "@/lib/admin/constants";
 import { getSql } from "@/lib/db";
 import { ensureStaffAccessSchema, type StaffType } from "@/lib/staff-access";
@@ -111,7 +110,6 @@ export type AdminStudentSearchRow = {
   linked_app_user_id: number | null;
   linked_email: string | null;
   linked_status: string | null;
-  linked_dob: string | null;
 };
 
 export type AdminStudentDetail = AdminStudentSearchRow & {
@@ -529,8 +527,7 @@ export async function searchAdminStudents({
       COALESCE(sm.cleared_backs, 0) AS cleared_backs,
       au.id AS linked_app_user_id,
       au.email AS linked_email,
-      sl.status AS linked_status,
-      sl.dob AS linked_dob
+      sl.status AS linked_status
     FROM students s
     LEFT JOIN student_metrics sm ON sm.student_id = s.id
     LEFT JOIN student_rankings sr
@@ -595,8 +592,7 @@ export async function getAdminStudentDetailForScope(
       COALESCE(sm.cleared_backs, 0) AS cleared_backs,
       au.id AS linked_app_user_id,
       au.email AS linked_email,
-      sl.status AS linked_status,
-      sl.dob AS linked_dob
+      sl.status AS linked_status
     FROM students s
     LEFT JOIN student_metrics sm ON sm.student_id = s.id
     LEFT JOIN student_links sl ON sl.student_id = s.id

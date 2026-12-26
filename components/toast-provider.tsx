@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, CheckCircle2, Info, X, TriangleAlert } from "lucide-react";
 
 type ToastTone = "success" | "error" | "info" | "warning";
@@ -47,6 +47,8 @@ function toneStyles(tone: ToastTone) {
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<ToastRecord[]>([]);
+  const regionRef = useRef<HTMLDivElement>(null);
+  const latestToastId = toasts[toasts.length - 1]?.id ?? null;
 
   const dismissToast = useCallback((id: number) => {
     setToasts((current) => current.filter((toast) => toast.id !== id));
@@ -77,19 +79,44 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     };
   }, [dismissToast, toasts]);
 
+  useEffect(() => {
+    const region = regionRef.current as (HTMLDivElement & {
+      showPopover?: () => void;
+      hidePopover?: () => void;
+    }) | null;
+    if (!region || typeof region.showPopover !== "function") return;
+    try {
+      if (latestToastId === null) {
+        if (region.matches(":popover-open")) region.hidePopover?.();
+      } else {
+        if (region.matches(":popover-open")) region.hidePopover?.();
+        region.showPopover();
+      }
+    } catch {
+      // Fallback to fixed z-index positioning when Popover API is unavailable.
+    }
+  }, [latestToastId]);
+
   const value = useMemo(() => ({ pushToast }), [pushToast]);
 
   return (
     <ToastContext.Provider value={value}>
       {children}
 
-      <div className="pointer-events-none fixed inset-x-4 bottom-4 z-[120] flex flex-col gap-3 sm:left-auto sm:right-6 sm:w-[360px]">
+      <div
+        ref={regionRef}
+        popover="manual"
+        className="pointer-events-none fixed inset-x-4 bottom-4 top-auto z-[120] m-0 flex flex-col gap-3 border-0 bg-transparent p-0 sm:left-auto sm:right-6 sm:w-[360px]"
+      >
         {toasts.map((toast) => {
           const styles = toneStyles(toast.tone);
 
           return (
             <div
               key={toast.id}
+              role={toast.tone === "error" ? "alert" : "status"}
+              aria-live={toast.tone === "error" ? "assertive" : "polite"}
+              aria-atomic="true"
               className={`pointer-events-auto rounded-[1.2rem] border px-4 py-3 shadow-[0_20px_40px_-24px_rgba(16,32,49,0.4)] backdrop-blur ${styles.shell}`}
             >
               <div className="flex items-start gap-3">

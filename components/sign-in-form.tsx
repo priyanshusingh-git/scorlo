@@ -251,8 +251,8 @@ export function SignInForm({
     if (mode !== "reset" && mode !== "verify") {
       if (!password) {
         nextErrors.password = "Enter your password.";
-      } else if (mode === "register" && password.length < 6) {
-        nextErrors.password = "Password must be at least 6 characters.";
+      } else if (mode === "register" && password.length < 8) {
+        nextErrors.password = "Password must be at least 8 characters.";
       }
     }
 
@@ -393,9 +393,9 @@ export function SignInForm({
   return (
     <form onSubmit={handleSubmit} className="scorlo-account-form space-y-6">
       <div className="space-y-2">
-        <h2 className="scorlo-account-title text-ink">
+        <h1 className="scorlo-account-title text-ink">
           {titles[mode].h2}
-        </h2>
+        </h1>
         <p className="text-sm leading-relaxed text-slate">{titles[mode].subtitle}</p>
       </div>
 
@@ -452,7 +452,7 @@ export function SignInForm({
                     type="button"
                     onClick={() => switchMode("reset")}
                     disabled={submitting || resending}
-                    className="text-[11px] font-semibold text-accent transition-colors hover:text-accent-strong"
+                    className="-my-2 inline-flex min-h-[40px] items-center px-1 text-[11px] font-semibold text-accent transition-colors hover:text-accent-strong"
                   >
                     Forgot password?
                   </button>
@@ -468,17 +468,17 @@ export function SignInForm({
                     setPassword(event.target.value);
                     clearFieldError("password");
                   }}
-                  placeholder={isRegister ? "Create a password" : "Enter your password"}
+                  placeholder={isRegister ? "Create a password (min. 8 characters)" : "Enter your password"}
                   autoComplete={isRegister ? "new-password" : "current-password"}
                   aria-invalid={fieldErrors.password ? "true" : "false"}
                   className="w-full rounded-inner border border-line bg-white px-5 py-4 pr-14 text-sm text-ink outline-none transition-all placeholder:text-mist focus:border-accent/40"
-                  minLength={6}
+                  minLength={isRegister ? 8 : undefined}
                   required
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((value) => !value)}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-mist transition-colors hover:text-ink"
+                  className="absolute right-2 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-mist transition-colors hover:text-ink"
                   aria-label={showPassword ? "Hide password" : "Show password"}
                 >
                   {showPassword ? <EyeOff className="h-4.5 w-4.5" /> : <Eye className="h-4.5 w-4.5" />}
@@ -508,13 +508,13 @@ export function SignInForm({
                     autoComplete="new-password"
                     aria-invalid={fieldErrors.confirmPassword ? "true" : "false"}
                     className="w-full rounded-inner border border-line bg-white px-5 py-4 pr-14 text-sm text-ink outline-none transition-all placeholder:text-mist focus:border-accent/40"
-                    minLength={6}
+                    minLength={8}
                     required
                   />
                   <button
                     type="button"
                     onClick={() => setShowConfirmPassword((value) => !value)}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 text-mist transition-colors hover:text-ink"
+                    className="absolute right-2 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-mist transition-colors hover:text-ink"
                     aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
                   >
                     {showConfirmPassword ? <EyeOff className="h-4.5 w-4.5" /> : <Eye className="h-4.5 w-4.5" />}
@@ -524,28 +524,31 @@ export function SignInForm({
               </div>
 
               <div className="mt-4">
-                <label className="flex items-start gap-3 cursor-pointer select-none">
+                <div className="flex items-start gap-3">
                   <input
+                    id="agree-terms"
+                    name="agreedToTerms"
                     type="checkbox"
                     checked={agreedToTerms}
+                    required
                     onChange={(event) => {
                       setAgreedToTerms(event.target.checked);
                       clearFieldError("agreedToTerms");
                     }}
-                    className="mt-1 h-4 w-4 shrink-0 rounded border-line text-accent focus:ring-accent"
+                    className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded border-line text-accent focus:ring-accent"
                   />
-                  <span className="text-[13px] leading-relaxed text-slate">
+                  <label htmlFor="agree-terms" className="cursor-pointer select-none text-[13px] leading-relaxed text-slate">
                     I agree to Scorlo&apos;s{" "}
-                    <Link href="/terms" target="_blank" className="font-semibold text-accent underline hover:text-accent-strong">
+                    <Link href="/terms" target="_blank" rel="noopener noreferrer" className="font-semibold text-accent underline hover:text-accent-strong">
                       Terms of Service
                     </Link>{" "}
                     and{" "}
-                    <Link href="/privacy" target="_blank" className="font-semibold text-accent underline hover:text-accent-strong">
+                    <Link href="/privacy" target="_blank" rel="noopener noreferrer" className="font-semibold text-accent underline hover:text-accent-strong">
                       Privacy Policy
                     </Link>
                     .
-                  </span>
-                </label>
+                  </label>
+                </div>
                 {renderFieldError(fieldErrors.agreedToTerms)}
               </div>
             </>
@@ -633,7 +636,7 @@ export function SignInForm({
         )}
       </div>
 
-      <div className="mt-8 flex flex-col items-center gap-4 border-t border-line pt-8">
+      <div className="mt-8 flex flex-col items-center gap-2 border-t border-line pt-6">
         {mode === "login" ? (
           <>
             <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-mist">
@@ -642,38 +645,29 @@ export function SignInForm({
                 type="button"
                 onClick={() => switchMode("register")}
                 disabled={submitting || resending || !signupsEnabled}
-                className="text-accent underline underline-offset-4 hover:text-accent-strong transition-colors"
+                className="inline-flex min-h-[40px] items-center px-1 text-accent underline underline-offset-4 transition-colors hover:text-accent-strong"
               >
                 {signupsEnabled ? "Sign up" : "Signups closed"}
               </button>
             </p>
           </>
-        ) : mode === "verify" ? (
-          <button
-            type="button"
-            onClick={() => switchMode("login")}
-            disabled={submitting || resending}
-            className="text-[11px] font-bold uppercase tracking-[0.14em] text-mist hover:text-ink transition-colors"
-          >
-            ← Back to sign in
-          </button>
         ) : (
           <button
             type="button"
             onClick={() => switchMode("login")}
             disabled={submitting || resending}
-            className="text-[11px] font-bold uppercase tracking-[0.14em] text-mist hover:text-ink transition-colors"
+            className="inline-flex min-h-[40px] items-center px-2 text-[11px] font-bold uppercase tracking-[0.14em] text-mist transition-colors hover:text-ink"
           >
             ← Back to sign in
           </button>
         )}
 
-        <div className="flex gap-4 text-[11px] font-semibold uppercase tracking-[0.08em] text-mist/60 mt-1">
-          <Link href="/terms" target="_blank" className="hover:text-ink transition-colors">
+        <div className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-mist">
+          <Link href="/terms" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[40px] items-center px-1 transition-colors hover:text-ink">
             Terms
           </Link>
-          <span>•</span>
-          <Link href="/privacy" target="_blank" className="hover:text-ink transition-colors">
+          <span aria-hidden="true">•</span>
+          <Link href="/privacy" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[40px] items-center px-1 transition-colors hover:text-ink">
             Privacy
           </Link>
         </div>

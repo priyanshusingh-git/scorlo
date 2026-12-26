@@ -7,7 +7,7 @@ export default function TermsPage() {
       <div className="mx-auto max-w-[720px] rounded-shell border border-line bg-surface p-6 shadow-scorlo sm:p-10 md:p-12">
         <Link
           href="/login"
-          className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.08em] text-mist transition hover:text-ink mb-8"
+          className="mb-6 inline-flex min-h-[44px] items-center gap-2 py-2 text-xs font-bold uppercase tracking-[0.08em] text-mist transition hover:text-ink"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Sign In
@@ -103,6 +103,15 @@ export default function TermsPage() {
               We reserve the right to suspend, terminate, or modify Scorlo at any time without notice. We also reserve the right to update these terms. Continued use of the platform after changes are posted constitutes your acceptance of the updated terms.
             </p>
           </section>
+
+          <footer className="flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6 text-xs font-semibold">
+            <Link href="/privacy" className="inline-flex min-h-[40px] items-center text-accent underline underline-offset-4 hover:text-accent-strong">
+              Read Privacy Policy
+            </Link>
+            <Link href="/login" className="inline-flex min-h-[40px] items-center text-mist hover:text-ink">
+              Back to Sign In
+            </Link>
+          </footer>
         </div>
       </div>
     </main>

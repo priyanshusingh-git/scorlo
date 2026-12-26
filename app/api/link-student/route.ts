@@ -1,6 +1,8 @@
+import { headers } from "next/headers";
 import { jsonNoStore } from "@/lib/api-response";
 import { ZodError, z } from "zod";
 import { getCurrentSessionUser } from "@/lib/auth/session";
+import { rateLimit } from "@/lib/rate-limiter";
 import {
   StudentLinkConflictError,
   linkStudentRecord
@@ -26,6 +28,25 @@ export async function POST(request: Request) {
   }
 
   try {
+    const head = await headers();
+    const forwardedFor = head.get("x-forwarded-for");
+    const ip = forwardedFor?.split(",")[0]?.trim() || head.get("x-real-ip") || "anonymous";
+    const limit = await rateLimit(`${user.id}:${ip}`, {
+      scope: "student_link_submit",
+      limit: 5,
+      windowMs: 15 * 60 * 1000
+    });
+
+    if (!limit.success) {
+      return jsonNoStore(
+        {
+          error: "too_many_requests",
+          message: "Too many link attempts. Please wait a few minutes before trying again."
+        },
+        { status: 429 }
+      );
+    }
+
     const body = linkSchema.parse(await request.json());
     const result = await linkStudentRecord({
       appUserId: user.id,

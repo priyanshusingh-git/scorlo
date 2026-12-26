@@ -51,7 +51,17 @@ const subjectSheetColumns: Array<{
   { label: "Back Paper", accessor: (row) => row.back_paper }
 ];
 
+function sanitizeSpreadsheetFormula(value: string) {
+  if (/^[=+\-@\t\r]/.test(value)) {
+    return `'${value}`;
+  }
+  return value;
+}
+
 function normalizeCellValue(value: string | number | boolean | null | undefined) {
+  if (typeof value === "string") {
+    return sanitizeSpreadsheetFormula(value);
+  }
   return value ?? "";
 }
 

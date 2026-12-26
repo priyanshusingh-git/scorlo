@@ -5,7 +5,7 @@ import { InstallAppPrompt } from "@/components/install-app-prompt";
 import { LogoutButton } from "@/components/logout-button";
 import { MobileTopBar } from "@/components/mobile-top-bar";
 import { ProtectedSessionGuard } from "@/components/protected-session-guard";
-import { getCurrentAdminSessionUser, isMainAdminUser } from "@/lib/auth/admin";
+import { getCurrentAdminSessionUser } from "@/lib/auth/admin";
 
 export async function AdminShell({
   children
@@ -13,7 +13,6 @@ export async function AdminShell({
   children: React.ReactNode;
 }) {
   const admin = await getCurrentAdminSessionUser();
-  const isMainAdmin = admin ? isMainAdminUser(admin) : false;
   const staffType = admin?.staff_profile.staff_type ?? "placement_cell";
 
   return (
@@ -38,6 +37,7 @@ export async function AdminShell({
                 alt=""
                 width={1083}
                 height={888}
+                sizes="48px"
                 className="student-sidebar-mark"
               />
               <div>

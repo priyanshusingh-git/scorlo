@@ -25,13 +25,13 @@ export function ProfilePage({ student }: { student: DashboardPayload["student"] 
       <section className="student-detail-panel">
         <div className="student-detail-panel-heading"><h2>Academic details</h2></div>
         {!link ? (
-          <LinkStudentForm link={link} email={user.email ?? null} />
+          <LinkStudentForm link={link} />
         ) : isPending ? (
           <PendingVerification rollNo={link?.roll_no ?? null} />
         ) : isRejected ? (
           <div className="space-y-5">
             <PendingVerification rollNo={link?.roll_no ?? null} rejected />
-            <LinkStudentForm link={link} email={user.email ?? null} />
+            <LinkStudentForm link={link} />
           </div>
         ) : (
           <div className="student-profile-grid">

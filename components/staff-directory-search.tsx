@@ -3,7 +3,7 @@
 import { useDismissDetails } from "@/components/use-dismiss-details";
 
 import { useEffect, useRef, useState } from "react";
-import { LayoutGrid, List, Search, Settings2, SlidersHorizontal, X } from "lucide-react";
+import { KeyRound, LayoutGrid, List, Search, Settings2, SlidersHorizontal, UserRound, X } from "lucide-react";
 import { StatusBadge } from "@/components/status-badge";
 import { DirectoryPagination } from "@/components/directory-pagination";
 
@@ -16,13 +16,23 @@ type StaffEntry = {
   status: string;
   verified: boolean;
   current: boolean;
-  management?: React.ReactNode;
+  canManage?: boolean;
+  overview?: React.ReactNode;
+  security?: React.ReactNode;
+  accountActions?: React.ReactNode;
 };
 
 function ManageStaff({ entry }: { entry: StaffEntry }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
-  if (!entry.management) return null;
+  const [section, setSection] = useState<"overview" | "security" | "actions">("overview");
+  const sections = [
+    { key: "overview", label: "Overview" },
+    { key: "security", label: "Security" },
+    { key: "actions", label: "Account actions" }
+  ] as const;
+
+  if (!entry.canManage) return null;
   return (
     <>
       <button ref={trigger} type="button" className="staff-manage-button" aria-label={`Manage ${entry.name}`} title="Manage" onClick={() => dialog.current?.showModal()}>
@@ -30,17 +40,68 @@ function ManageStaff({ entry }: { entry: StaffEntry }) {
       </button>
       <dialog
         ref={dialog}
-        className="staff-manage-dialog"
+        className="user-manage-dialog"
         aria-label={`Manage ${entry.name}`}
-        onClose={() => trigger.current?.focus()}
+        onClose={() => {
+          setSection("overview");
+          trigger.current?.focus();
+        }}
       >
-        <div className="staff-dialog-heading">
-          <div><h2>Manage staff</h2><p>{entry.name}</p></div>
-          <button type="button" className="staff-dialog-close" aria-label="Close dialog" onClick={() => dialog.current?.close()}>
+        <header className="user-manage-header">
+          <div className="user-manage-heading">
+            <div className="user-manage-avatar" aria-hidden="true">{entry.name.slice(0, 1).toUpperCase()}</div>
+            <div className="user-manage-identity">
+              <p>Manage staff</p>
+              <h2>{entry.name}</h2>
+              <span>{entry.email}</span>
+            </div>
+          </div>
+          <button type="button" className="user-manage-close" aria-label="Close manage staff" onClick={() => dialog.current?.close()}>
             <X size={19} />
           </button>
+        </header>
+        <nav className="user-manage-tabs" aria-label="Manage staff sections">
+          {sections.map(({ key, label }) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={section === key}
+              onClick={() => setSection(key)}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
+        <div className="user-manage-content">
+          <section hidden={section !== "overview"} className="user-manage-section">
+            <h3><UserRound size={17} aria-hidden="true" /> Account overview</h3>
+            <div className="user-manage-facts">
+              <div><span>Email verification</span><StatusBadge tone={entry.verified ? "success" : "warning"}>{entry.verified ? "Verified" : "Unverified"}</StatusBadge></div>
+              <div><span>Role</span><StatusBadge tone="info">{entry.role}</StatusBadge></div>
+              <div><span>Branch</span><strong>{entry.branch ?? "—"}</strong></div>
+              <div><span>Status</span><StatusBadge tone={entry.status === "active" ? "success" : "danger"}>{entry.status}</StatusBadge></div>
+            </div>
+            <div className="user-manage-subsection">
+              <h4>Access settings</h4>
+              <div className="user-manage-form">{entry.overview}</div>
+            </div>
+          </section>
+          <section hidden={section !== "security"} className="user-manage-section">
+            <h3><KeyRound size={17} aria-hidden="true" /> Security</h3>
+            <div className="user-manage-subsection">
+              <h4>Change password</h4>
+              <div className="user-manage-form">{entry.security}</div>
+            </div>
+          </section>
+          <section hidden={section !== "actions"} className="user-manage-section">
+            <h3>Account actions</h3>
+            <div className="user-manage-danger">
+              <strong>Delete staff account</strong>
+              <p>Deleting this staff account removes their admin access and profile.</p>
+              {entry.accountActions}
+            </div>
+          </section>
         </div>
-        <div className="staff-dialog-body">{entry.management}</div>
       </dialog>
     </>
   );

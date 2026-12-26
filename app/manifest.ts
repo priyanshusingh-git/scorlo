@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "A mobile-first academic companion for AKTU students.",
     start_url: "/",
     display: "standalone",
-    background_color: "#f6f2ea",
-    theme_color: "#f6f2ea",
+    background_color: "#f2ede5",
+    theme_color: "#f2ede5",
     icons: [
       {
         src: "/icons/icon-192.png",

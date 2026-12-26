@@ -5,6 +5,7 @@ import path from "node:path";
 import { Prisma, PrismaClient } from "@prisma/client";
 
 import { MAIN_ADMIN_EMAIL, MAIN_ADMIN_NAME, isMainAdminEmail } from "@/lib/admin/constants";
+import { invalidateAppRuntimeControlsCache } from "@/lib/app-runtime-controls";
 import { getSql } from "@/lib/db";
 import { getFirebaseAdminAuth } from "@/lib/firebase/admin";
 import { prisma } from "@/lib/prisma";
@@ -506,6 +507,8 @@ export async function updateAppRuntimeSettings(
       ? await autoApprovePendingDataRequests(adminUserId)
       : null;
 
+  invalidateAppRuntimeControlsCache();
+
   return {
     settings: result.after,
     relinkSummary
@@ -689,6 +692,60 @@ export async function updateStaffProfile(
   });
 }
 
+export async function updateStaffPassword(
+  adminUserId: number,
+  targetUserId: number,
+  input: {
+    password: string;
+  }
+) {
+  await ensureStaffAccessSchema();
+  const actingStaffProfile = await getStaffProfileByUserId(adminUserId);
+
+  if (!actingStaffProfile || actingStaffProfile.staff_type !== "main_admin") {
+    throw new Error("Only the main admin can change staff passwords.");
+  }
+
+  if (input.password.length < 8) {
+    throw new Error("Password must be at least 8 characters.");
+  }
+
+  const targetUser = await prisma.appUser.findUnique({
+    where: { id: BigInt(targetUserId) }
+  });
+
+  if (!targetUser || targetUser.role !== "admin") {
+    throw new Error("Staff account not found.");
+  }
+
+  if (isMainAdminEmail(targetUser.email)) {
+    throw new Error("The main admin password cannot be changed here.");
+  }
+
+  if (!targetUser.firebaseUid) {
+    throw new Error("Staff authentication account not found.");
+  }
+
+  const auth = getFirebaseAdminAuth();
+  await auth.updateUser(targetUser.firebaseUid, {
+    password: input.password
+  });
+  await auth.revokeRefreshTokens(targetUser.firebaseUid);
+
+  await logAdminAudit(prisma, {
+    adminUserId,
+    actionKey: "staff.password_update",
+    targetTable: "app_users",
+    targetId: targetUserId,
+    beforeJson: null,
+    afterJson: {
+      email: targetUser.email,
+      password_updated: true,
+      refresh_tokens_revoked: true
+    }
+  });
+}
+
 export async function deleteUserAccount(adminUserId: number, targetUserId: number) {
   const result = await prisma.$transaction(async (tx) => {
     const actingAdmin = await getActingAdmin(tx, adminUserId);
@@ -736,9 +793,26 @@ export async function deleteUserAccount(adminUserId: number, targetUserId: numbe
     });
 
     return {
-      cacheStudentId: targetUser.studentLink?.studentId ? Number(targetUser.studentLink.studentId) : null
+      cacheStudentId: targetUser.studentLink?.studentId ? Number(targetUser.studentLink.studentId) : null,
+      firebaseUid: targetUser.firebaseUid
     };
   });
+
+  if (result.firebaseUid) {
+    const auth = getFirebaseAdminAuth();
+    await auth.deleteUser(result.firebaseUid).catch((error: unknown) => {
+      const code =
+        typeof error === "object" && error !== null && "code" in error && typeof error.code === "string"
+          ? error.code
+          : null;
+      if (code !== "auth/user-not-found") {
+        console.error("[admin/users.delete] failed to delete Firebase Auth user", {
+          targetUserId,
+          code: code ?? "unknown"
+        });
+      }
+    });
+  }
 
   if (result.cacheStudentId !== null) {
     await deleteDashboardCacheForStudent(result.cacheStudentId);

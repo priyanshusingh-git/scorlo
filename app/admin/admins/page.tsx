@@ -4,6 +4,7 @@ import { StaffDirectorySearch } from "@/components/staff-directory-search";
 import {
   AdminCreateAdminForm,
   AdminDangerButton,
+  AdminStaffPasswordForm,
   AdminStaffProfileForm
 } from "@/components/admin-actions";
 import { AdminSectionFallback } from "@/components/admin-stream-fallback";
@@ -108,17 +109,19 @@ async function AdminAccountsList({
             account.branch_name === actorBranchName
         );
 
-  const entries = visibleAccounts.map((account) => ({
-    id: account.id,
-    name: account.display_name ?? "Staff account",
-    email: account.email,
-    role: account.is_main_admin ? "Main admin" : account.staff_type === "placement_cell" ? "Placement cell" : account.staff_type.toUpperCase(),
-    branch: account.branch_name,
-    status: account.status,
-    verified: account.email_verified,
-    current: account.id === currentAdminId,
-    management: actorType === "main_admin" && !account.is_main_admin ? (
-      <>
+  const entries = visibleAccounts.map((account) => {
+    const canManage = actorType === "main_admin" && !account.is_main_admin;
+    return {
+      id: account.id,
+      name: account.display_name ?? "Staff account",
+      email: account.email,
+      role: account.is_main_admin ? "Main admin" : account.staff_type === "placement_cell" ? "Placement cell" : account.staff_type.toUpperCase(),
+      branch: account.branch_name,
+      status: account.status,
+      verified: account.email_verified,
+      current: account.id === currentAdminId,
+      canManage,
+      overview: canManage ? (
         <AdminStaffProfileForm
           userId={account.id}
           initialStaffType={account.staff_type === "main_admin" ? "placement_cell" : account.staff_type}
@@ -126,15 +129,23 @@ async function AdminAccountsList({
           initialStatus={account.status === "suspended" ? "suspended" : "active"}
           availableBranches={branches}
         />
+      ) : undefined,
+      security: canManage ? (
+        <AdminStaffPasswordForm
+          userId={account.id}
+          email={account.email}
+        />
+      ) : undefined,
+      accountActions: canManage ? (
         <AdminDangerButton
           label="Delete staff account"
           url={`/api/admin/users/${account.id}`}
           confirmMessage={`Delete staff account ${account.display_name ?? account.email}?`}
           successMessage="Staff account deleted."
         />
-      </>
-    ) : undefined
-  }));
+      ) : undefined
+    };
+  });
 
   return (
     <section className="admin-staff-directory">
