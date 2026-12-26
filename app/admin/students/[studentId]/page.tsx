@@ -14,13 +14,21 @@ type PageProps = {
   params: Promise<{
     studentId: string;
   }>;
+  searchParams: Promise<{ directory?: string }>;
 };
 
-export default async function AdminStudentProfilePage({ params }: PageProps) {
+export default async function AdminStudentProfilePage({ params, searchParams }: PageProps) {
   const admin = await requireAdminSession();
   const isMainAdmin = isMainAdminUser(admin);
   const scopedBranch = getBranchScopedAccess(admin);
-  const { studentId } = await params;
+  const [{ studentId }, { directory }] = await Promise.all([params, searchParams]);
+  const directoryParams = new URLSearchParams(directory ?? "");
+  const returnParams = new URLSearchParams();
+  for (const key of ["q", "branch", "course", "page", "pageSize"]) {
+    const value = directoryParams.get(key);
+    if (value) returnParams.set(key, value);
+  }
+  const directoryHref = returnParams.size ? `/admin/students?${returnParams.toString()}` : "/admin/students";
   const parsedStudentId = Number(studentId);
 
   if (!Number.isInteger(parsedStudentId) || parsedStudentId <= 0) {
@@ -37,7 +45,7 @@ export default async function AdminStudentProfilePage({ params }: PageProps) {
 
   return (
     <div className="admin-student-profile">
-      <Link href="/admin/students" className="student-profile-back"><ArrowLeft size={16} /> Students</Link>
+      <Link href={directoryHref} className="student-profile-back"><ArrowLeft size={16} /> Students</Link>
       <header className="student-profile-hero">
         <div className="student-profile-hero-top">
           <div className="student-profile-avatar" aria-hidden="true">{(detail.name ?? "S").slice(0, 1).toUpperCase()}</div>

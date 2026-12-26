@@ -2,7 +2,7 @@
 
 import { useDismissDetails } from "@/components/use-dismiss-details";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowUpRight, LayoutGrid, List, LoaderCircle, Search, SlidersHorizontal, X } from "lucide-react";
 import Link from "next/link";
 import { DirectoryPagination } from "@/components/directory-pagination";
@@ -28,7 +28,26 @@ type StudentsResponse = {
   message?: string;
 };
 
-const STUDENTS_TABLE_CACHE = new Map<string, StudentsResponse>();
+const STUDENTS_TABLE_CACHE = new Map<string, { data: StudentsResponse; expiresAt: number }>();
+const STUDENTS_CACHE_TTL = 120_000;
+
+function readStudentsCache(key: string) {
+  const entry = STUDENTS_TABLE_CACHE.get(key);
+  if (!entry) return null;
+  if (entry.expiresAt <= Date.now()) {
+    STUDENTS_TABLE_CACHE.delete(key);
+    return null;
+  }
+  return entry.data;
+}
+
+function writeStudentsCache(key: string, data: StudentsResponse) {
+  if (STUDENTS_TABLE_CACHE.size >= 50) {
+    const oldest = STUDENTS_TABLE_CACHE.keys().next().value;
+    if (oldest !== undefined) STUDENTS_TABLE_CACHE.delete(oldest);
+  }
+  STUDENTS_TABLE_CACHE.set(key, { data, expiresAt: Date.now() + STUDENTS_CACHE_TTL });
+}
 
 function parsePositiveInt(value: string | null, fallback: number) {
   const parsed = Number(value);
@@ -52,7 +71,7 @@ function buildStudentsTableUrl(
   return next ? `/admin/students?${next}` : "/admin/students";
 }
 
-export function AdminStudentsTable({ isScoped = false }: { isScoped?: boolean }) {
+export function AdminStudentsTable({ isScoped = false, cacheScope }: { isScoped?: boolean; cacheScope: number }) {
   const searchParams = useSearchParams();
   const urlQuery = useMemo(() => searchParams.get("q") ?? "", [searchParams]);
   const urlBranch = useMemo(() => searchParams.get("branch") ?? "", [searchParams]);
@@ -91,6 +110,7 @@ export function AdminStudentsTable({ isScoped = false }: { isScoped?: boolean })
   useDismissDetails(filterPanel);
   const requestIdRef = useRef(0);
   const mountedRef = useRef(true);
+  const directoryRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -112,21 +132,18 @@ export function AdminStudentsTable({ isScoped = false }: { isScoped?: boolean })
   useEffect(() => {
     const requestId = requestIdRef.current + 1;
     requestIdRef.current = requestId;
-    const cacheKey = JSON.stringify({ query, branch, course, page, pageSize });
-    const cached = STUDENTS_TABLE_CACHE.get(cacheKey);
+    const cacheKey = JSON.stringify({ cacheScope, query, branch, course, page, pageSize });
+    const cached = readStudentsCache(cacheKey);
+    if (cached) {
+      setData(cached);
+      setPending(false);
+      setError(null);
+      return;
+    }
 
     async function load() {
-      if (cached) {
-        if (mountedRef.current && requestId === requestIdRef.current) {
-          setData(cached);
-          setPending(false);
-        }
-      } else {
-        if (mountedRef.current && requestId === requestIdRef.current) {
-          setPending(true);
-        }
-      }
       if (mountedRef.current && requestId === requestIdRef.current) {
+        setPending(true);
         setError(null);
       }
 
@@ -156,7 +173,7 @@ export function AdminStudentsTable({ isScoped = false }: { isScoped?: boolean })
           availableBranches: payload.availableBranches ?? [],
           availableCourses: payload.availableCourses ?? []
         };
-        STUDENTS_TABLE_CACHE.set(cacheKey, nextData);
+        writeStudentsCache(cacheKey, nextData);
         if (mountedRef.current && requestId === requestIdRef.current) {
           setData(nextData);
         }
@@ -172,7 +189,51 @@ export function AdminStudentsTable({ isScoped = false }: { isScoped?: boolean })
     }
 
     void load();
-  }, [branch, course, page, pageSize, query]);
+  }, [branch, cacheScope, course, page, pageSize, query]);
+
+  const directoryQuery = buildStudentsTableUrl(query, branch, course, page, pageSize).split("?")[1] ?? "";
+  const studentProfileHref = (id: number) => directoryQuery
+    ? `/admin/students/${id}?directory=${encodeURIComponent(directoryQuery)}`
+    : `/admin/students/${id}`;
+
+  const positionKey = `scorlo:student-directory-position:${cacheScope}:${directoryQuery}`;
+
+  function rememberPosition(event: React.MouseEvent<HTMLAnchorElement>) {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const table = event.currentTarget.closest<HTMLElement>(".staff-table-scroll");
+    try {
+      sessionStorage.setItem(positionKey, JSON.stringify({
+        windowY: window.scrollY,
+        tableTop: table?.scrollTop ?? 0,
+        tableLeft: table?.scrollLeft ?? 0
+      }));
+    } catch {
+      // The directory remains usable when session storage is unavailable.
+    }
+  }
+
+  useLayoutEffect(() => {
+    if (pending || !data) return;
+    let saved: { windowY: number; tableTop: number; tableLeft: number } | null = null;
+    try {
+      const value = sessionStorage.getItem(positionKey);
+      if (value) saved = JSON.parse(value);
+    } catch {
+      return;
+    }
+    if (!saved) return;
+    const position = saved;
+    const frame = window.requestAnimationFrame(() => {
+      window.scrollTo({ top: position.windowY, behavior: "instant" });
+      const table = directoryRef.current?.querySelector<HTMLElement>(".staff-table-scroll");
+      if (table) {
+        table.scrollTop = position.tableTop;
+        table.scrollLeft = position.tableLeft;
+      }
+      try { sessionStorage.removeItem(positionKey); } catch { /* Storage unavailable. */ }
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [data, pending, positionKey]);
 
   const totalCount = data?.totalCount ?? 0;
   const currentPage = data?.page ?? page;
@@ -226,7 +287,7 @@ export function AdminStudentsTable({ isScoped = false }: { isScoped?: boolean })
   }
 
   return (
-    <div className="admin-students-page">
+    <div className="admin-students-page" ref={directoryRef}>
       <header className="admin-staff-header">
         <div className="admin-overview-header"><h1>Students</h1></div>
         <AdminStudentExportTrigger mode="list" query={query} branch={branch} course={course}
@@ -299,7 +360,7 @@ export function AdminStudentsTable({ isScoped = false }: { isScoped?: boolean })
                   <td>{student.roll_no}</td>
                   {isScoped || branch ? <td>{student.batch_rank ?? "—"}</td> : null}
                   <td>{formatBranchLabel(student.branch_name)}</td>
-                  <td><Link className="staff-manage-button" href={`/admin/students/${student.id}`} aria-label={`View ${student.name ?? "student"}`} title="View student"><ArrowUpRight size={17} /></Link></td>
+                  <td><Link className="staff-manage-button" href={studentProfileHref(student.id)} onClick={rememberPosition} aria-label={`View ${student.name ?? "student"}`} title="View student"><ArrowUpRight size={17} /></Link></td>
                 </tr>
               ))}</tbody>
             </table>
@@ -312,7 +373,7 @@ export function AdminStudentsTable({ isScoped = false }: { isScoped?: boolean })
                   <div className="admin-staff-avatar" aria-hidden="true">{(student.name ?? "S").slice(0, 1).toUpperCase()}</div>
                   <div className="admin-staff-identity"><h3>{student.name ?? "Unnamed student"}</h3><p>{student.roll_no}</p></div>
                   <div className="directory-card-action">
-                    <Link className="staff-manage-button" href={`/admin/students/${student.id}`} aria-label={`View ${student.name ?? "student"}`} title="View student"><ArrowUpRight size={17} /></Link>
+                    <Link className="staff-manage-button" href={studentProfileHref(student.id)} onClick={rememberPosition} aria-label={`View ${student.name ?? "student"}`} title="View student"><ArrowUpRight size={17} /></Link>
                   </div>
                 </div>
                 <div className="admin-staff-badges">
