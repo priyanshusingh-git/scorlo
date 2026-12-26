@@ -2,9 +2,9 @@
 
 import { useMemo } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Award, BarChart3, GraduationCap, TrendingUp } from "lucide-react";
 import { StatusBadge } from "@/components/status-badge";
-import type { RankingMetricKey, RankingScope, RankingScopeKey, RankingsPayload } from "@/lib/queries/rankings";
+import { Award, BarChart3, TrendingUp } from "lucide-react";
+import type { RankingMetricKey, RankingScopeKey, RankingsPayload } from "@/lib/queries/rankings";
 
 const DEFAULT_SCOPE: RankingScopeKey = "branch";
 
@@ -13,14 +13,13 @@ function isScopeKey(value: string | null): value is RankingScopeKey {
 }
 
 function RankCard({
-  label, score, rank, totalStudents, percentileLabel, metricKey
+  label, rank, metricKey, topLabel, score
 }: {
   label: string;
-  score: string | null;
   rank: number | null;
-  totalStudents: number;
-  percentileLabel: string;
   metricKey: RankingMetricKey;
+  topLabel: string;
+  score: string | null;
 }) {
   const Icon = metricKey === "percentage" ? BarChart3 : metricKey === "cgpa" ? Award : TrendingUp;
   return (
@@ -29,30 +28,30 @@ function RankCard({
         <span className="ranking-icon"><Icon size={19} aria-hidden="true" /></span>
         <h3>{label}</h3>
       </div>
-      <div className="ranking-position">{rank !== null ? `#${rank}` : "--"}</div>
-      <div className="ranking-card-meta">
-        <span>Score <strong>{score ?? "--"}</strong></span>
-        <span>{rank !== null ? `of ${totalStudents}` : "Unranked"}</span>
+      <div className="ranking-position" aria-label={rank === null ? "Unranked" : `Rank ${rank}`}>{rank ?? "—"}</div>
+      <div className="ranking-card-footer">
+        {score !== null ? <span className="ranking-sgpa">
+          {metricKey === "percentage" ? "Percentage" : metricKey === "cgpa" ? "CGPA" : "SGPA"} <strong>{score}</strong>
+        </span> : null}
+        <StatusBadge tone="accent">{topLabel}</StatusBadge>
       </div>
-      <div className="ranking-percentile"><StatusBadge tone="accent">{percentileLabel}</StatusBadge></div>
     </article>
   );
 }
 
-function SemesterRankRow({ label, score, rank, percentileLabel }: {
-  label: string;
-  score: string | null;
-  rank: number | null;
-  percentileLabel: string;
+function SemesterRankRow({ label, rank, sgpa, topLabel }: {
+  label: string; rank: number | null; sgpa: string | null; topLabel: string;
 }) {
-  return (
-    <div className="ranking-semester-row">
-      <span className="ranking-semester-rank">{rank !== null ? `#${rank}` : "--"}</span>
-      <span className="ranking-semester-label">{label}</span>
-      <span className="ranking-semester-score">SGPA <strong>{score ?? "--"}</strong></span>
-      <StatusBadge tone="accent">{percentileLabel}</StatusBadge>
+  return <div className="ranking-semester-row">
+    <span className="ranking-semester-rank" aria-label={rank === null ? "Unranked" : `Rank ${rank}`}>{rank ?? "—"}</span>
+    <div className="ranking-semester-details">
+      <div className="ranking-semester-line">
+        <span className="ranking-semester-label">{label}</span>
+        <StatusBadge tone="accent">{topLabel}</StatusBadge>
+      </div>
+      <span className="ranking-semester-score">SGPA <strong>{sgpa ?? "—"}</strong></span>
     </div>
-  );
+  </div>;
 }
 
 export function LeaderboardTabs({
@@ -108,11 +107,6 @@ export function LeaderboardTabs({
           ))}
         </div>
       </header>
-      <div className="ranking-scope-summary">
-        <GraduationCap size={19} aria-hidden="true" />
-        <span>{currentScope.summary_label || currentScope.label}</span>
-        <span className="ranking-student-count">{currentScope.total_students} students</span>
-      </div>
       <section aria-label="My ranks" className="ranking-cards">
         {metricOrder.map((metricKey) => {
           const metric = currentScope.metrics[metricKey];
@@ -121,10 +115,9 @@ export function LeaderboardTabs({
               key={metric.key}
               metricKey={metric.key}
               label={metric.label}
-              score={metric.self_score}
               rank={metric.self_rank}
-              totalStudents={metric.total_students}
-              percentileLabel={metric.percentile_label}
+              topLabel={metric.percentile_label}
+              score={metric.self_score}
             />
           );
         })}
@@ -137,9 +130,9 @@ export function LeaderboardTabs({
               <SemesterRankRow
                 key={semester.semester_no}
                 label={semester.label}
-                score={semester.self_score}
                 rank={semester.self_rank}
-                percentileLabel={semester.percentile_label}
+                sgpa={semester.self_score}
+                topLabel={semester.percentile_label}
               />
             ))}
           </div>

@@ -302,6 +302,7 @@ function getSemesterStatus(semester: {
 
 function buildMetricTiles(dashboard: DashboardPayload): DashboardMetricTile[] {
   const semesterCount = dashboard.semesters.length;
+  const bestSemester = getBestSemester(dashboard);
 
   return [
     {
@@ -329,13 +330,10 @@ function buildMetricTiles(dashboard: DashboardPayload): DashboardMetricTile[] {
       tone: "success"
     },
     {
-      label: "Active backs",
-      value: String(dashboard.metrics.active_backs),
-      hint:
-        dashboard.metrics.active_backs === 0
-          ? "No current carry papers"
-          : "Open carry papers in the latest record",
-      tone: "danger"
+      label: "Peak SGPA",
+      value: bestSemester?.sgpa ?? "--",
+      hint: bestSemester ? `Semester ${bestSemester.semester_no} result` : "No semester result found yet",
+      tone: "accent"
     }
   ];
 }

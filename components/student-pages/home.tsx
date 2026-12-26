@@ -2,7 +2,7 @@ import { HeroCard } from "@/components/hero-card";
 import { MetricTile } from "@/components/metric-tile";
 import { ProgressChart } from "@/components/progress-chart";
 import { SectionBlock } from "@/components/section-block";
-import { StatusBadge } from "@/components/status-badge";
+import { Activity, BookCheck, CircleAlert, GraduationCap } from "lucide-react";
 import type { StudentAppSnapshot, DashboardPayload } from "@/lib/queries/dashboard";
 
 export function HomePage({ snapshot, fallbackName }: { fallbackName: string; snapshot: {
@@ -33,55 +33,32 @@ export function HomePage({ snapshot, fallbackName }: { fallbackName: string; sna
             ))}
           </section>
 
-          <section className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(280px,0.8fr)_minmax(0,1.35fr)]">
-            <SectionBlock
-              title="Current standing"
-              description="Your latest academic status."
-              className="h-full"
-            >
-              <div className="flex flex-wrap gap-2">
-                <StatusBadge tone={homeView?.standing.active_backs_tone ?? "warning"}>
-                  {homeView?.standing.active_backs_label ?? `Active backs: ${dashboard.metrics.active_backs}`}
-                </StatusBadge>
-                <StatusBadge tone="accent">
-                  {homeView?.standing.cleared_backs_label ?? `Cleared backs: ${dashboard.metrics.cleared_backs}`}
-                </StatusBadge>
-                <StatusBadge tone="info">
-                  {homeView?.standing.latest_result_label ??
-                    (latestSemester
-                      ? `Latest result: Semester ${latestSemester.semester_no}`
-                      : "No semester result yet")}
-                </StatusBadge>
+          <section className="home-insights-grid" aria-label="Academic standing and progress">
+            <article className="home-insight-card">
+              <header className="home-insight-header">
+                <span className="home-insight-icon"><GraduationCap size={20} aria-hidden="true" /></span>
+                <h2>Current standing</h2>
+              </header>
+              <div className="home-standing-status">
+                <span>Latest status</span>
+                <strong>{homeView?.standing.latest_status_label ?? "Unknown"}</strong>
+                <small>{latestSemester ? `Semester ${latestSemester.semester_no}` : "No semester result yet"}</small>
               </div>
-              <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="surface-2 rounded-[1.35rem] border border-line px-4 py-4">
-                  <div className="text-[11px] uppercase tracking-[0.16em] text-mist">Best semester</div>
-                  <div className="mt-2 text-lg font-semibold text-ink">
-                    {homeView?.standing.best_semester_label ?? "Not available"}
-                  </div>
-                </div>
-                <div className="surface-2 rounded-[1.35rem] border border-line px-4 py-4">
-                  <div className="text-[11px] uppercase tracking-[0.16em] text-mist">Latest status</div>
-                  <div className="mt-2 text-lg font-semibold text-ink">
-                    {homeView?.standing.latest_status_label ?? "Unknown"}
-                  </div>
-                </div>
+              <div className="home-standing-stats">
+                <div><CircleAlert size={17} aria-hidden="true" /><span>Active backs</span><strong>{dashboard.metrics.active_backs}</strong></div>
+                <div><BookCheck size={17} aria-hidden="true" /><span>Cleared backs</span><strong>{dashboard.metrics.cleared_backs}</strong></div>
               </div>
-            </SectionBlock>
-
-            <SectionBlock title="Progress" description="Semester performance over time.">
-              <ProgressChart
-                chart={
-                  homeView?.progress_chart ?? {
-                    points: [],
-                    peak_label: "--",
-                    path: "",
-                    fill_path: "",
-                    coordinates: []
-                  }
-                }
-              />
-            </SectionBlock>
+              <div className="home-standing-best"><span>Best semester</span><strong>{homeView?.standing.best_semester_label ?? "Not available"}</strong></div>
+            </article>
+            <article className="home-insight-card">
+              <header className="home-insight-header">
+                <span className="home-insight-icon"><Activity size={20} aria-hidden="true" /></span>
+                <h2>Progress</h2>
+              </header>
+              <ProgressChart chart={homeView?.progress_chart ?? {
+                points: [], peak_label: "--", path: "", fill_path: "", coordinates: []
+              }} />
+            </article>
           </section>
         </>
       )}

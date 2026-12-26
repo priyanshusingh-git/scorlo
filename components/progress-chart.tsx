@@ -15,10 +15,8 @@ export function ProgressChart({ chart }: { chart: DashboardProgressChart }) {
     <div className="soft-grid surface-2 relative overflow-hidden rounded-[1.7rem] border border-line p-5">
       <div className="relative mb-5 flex items-end justify-between gap-4">
         <div>
-          <p className="text-xs uppercase tracking-[0.2em] text-mist">Progress arc</p>
-          <p className="mt-1 text-lg font-semibold tracking-[-0.04em] text-ink">
-            SGPA trend across recorded semesters
-          </p>
+          <p className="text-sm font-semibold text-ink">SGPA trend</p>
+          <p className="mt-1 text-xs text-slate">By semester</p>
         </div>
         <div className="text-right">
           <div className="text-[11px] uppercase tracking-[0.14em] text-mist">Peak</div>

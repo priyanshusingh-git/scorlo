@@ -1958,3 +1958,186 @@ input {
 @media (min-width: 1024px) and (max-height: 760px) {
   .sidebar-tabs { gap: 8px; }
 }
+
+/* Student home insights */
+.home-insights-grid {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 16px;
+}
+.home-insight-card {
+  min-width: 0; display: flex; flex-direction: column; gap: 14px;
+  padding: clamp(14px, 2vw, 22px); border: 1px solid #d7cbb9;
+  border-radius: 20px; background: #fffaf3; box-shadow: 0 5px 16px #1020310b;
+}
+.home-insight-header { display: flex; align-items: center; gap: 10px; }
+.home-insight-header h2 { font-size: 19px; font-weight: 700; color: #102031; letter-spacing: -.035em; }
+.home-insight-icon {
+  display: grid; place-items: center; width: 36px; height: 36px; flex: none;
+  border-radius: 11px; color: #096660; background: #dceee9;
+}
+.home-standing-status {
+  display: grid; gap: 3px; padding: 14px; border-radius: 14px;
+  background: #e3f0e9; color: #205d50;
+}
+.home-standing-status span, .home-standing-status small, .home-standing-stats span,
+.home-standing-best span { font-size: 13px; }
+.home-standing-status strong { font-size: 22px; line-height: 1.25; }
+.home-standing-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.home-standing-stats > div {
+  display: grid; gap: 4px; padding: 12px; border: 1px solid #dfd4c4;
+  border-radius: 12px; background: #f8f4ed; color: #526477;
+}
+.home-standing-stats svg { color: #096660; }
+.home-standing-stats strong { font-size: 23px; color: #102031; }
+.home-standing-best { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #526477; }
+.home-standing-best strong { color: #102031; font-size: 14px; text-align: right; }
+.home-insight-card > .soft-grid { flex: 1; border-radius: 14px; padding: 14px; }
+.ranking-semester-row { grid-template-columns: minmax(0, 1fr) 64px; }
+@media (max-width: 900px) {
+  .home-insights-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+}
+@media (max-width: 800px) {
+  .ranking-card { grid-template-columns: minmax(0, 1fr) auto; }
+  .ranking-position { grid-row: 1; grid-column: 2; }
+}
+@media (max-width: 540px) {
+  .ranking-semester-row { grid-template-columns: minmax(0, 1fr) 52px; }
+  .ranking-semester-row > :last-child { grid-column: auto; justify-self: stretch; }
+}
+
+.ranking-card-footer {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px;
+}
+.ranking-sgpa, .ranking-semester-score { color: #536273; font-size: 13px; }
+.ranking-sgpa strong, .ranking-semester-score strong { color: #102031; }
+.ranking-semester-row { grid-template-columns: minmax(0, 1fr) auto auto 64px; }
+@media (max-width: 800px) {
+  .ranking-card-footer { grid-column: 1 / -1; margin-top: 2px; }
+}
+@media (max-width: 540px) {
+  .ranking-semester-row { grid-template-columns: minmax(0, 1fr) 52px; }
+  .ranking-semester-row > .ranking-semester-rank { grid-column: 2; grid-row: 1; justify-self: stretch; }
+  .ranking-semester-row > .ranking-semester-score { grid-column: 1; grid-row: 2; }
+  .ranking-semester-row > span:not(.ranking-semester-label):not(.ranking-semester-rank):not(.ranking-semester-score) { grid-column: 1; grid-row: 3; justify-self: start; }
+}
+
+.ranking-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+.ranking-card-header, .ranking-card-footer {
+  justify-content: center;
+}
+.ranking-card .ranking-position {
+  margin: 10px 0 0;
+  text-align: center;
+}
+
+.ranking-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  gap: 8px 12px;
+}
+.ranking-card-header {
+  grid-column: 1;
+  grid-row: 1;
+  justify-content: flex-start;
+}
+.ranking-card-footer {
+  grid-column: 1;
+  grid-row: 2;
+  justify-content: flex-start;
+  margin: 0;
+}
+.ranking-card .ranking-position {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  align-self: center;
+  margin: 0;
+  text-align: right;
+}
+
+.ranking-semester-row { grid-template-columns: 64px minmax(0, 1fr) auto auto; }
+@media (max-width: 540px) {
+  .ranking-semester-row { grid-template-columns: 52px minmax(0, 1fr); }
+  .ranking-semester-row > .ranking-semester-rank { grid-column: 1; grid-row: 1 / 3; }
+  .ranking-semester-row > .ranking-semester-label { grid-column: 2; grid-row: 1; }
+  .ranking-semester-row > .ranking-semester-score { grid-column: 2; grid-row: 2; }
+  .ranking-semester-row > span:not(.ranking-semester-label):not(.ranking-semester-rank):not(.ranking-semester-score) {
+    grid-column: 2; grid-row: 3; justify-self: start;
+  }
+}
+
+.ranking-semester-row {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+}
+.ranking-semester-row > .ranking-semester-rank {
+  grid-column: 1;
+  grid-row: 1;
+  min-height: 36px;
+  justify-self: stretch;
+}
+.ranking-semester-details {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  min-width: 0;
+}
+.ranking-semester-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (max-width: 540px) {
+  .ranking-semester-row { grid-template-columns: 44px minmax(0, 1fr); gap: 10px; }
+  .ranking-semester-details { flex-direction: column; align-items: flex-start; gap: 5px; }
+  .ranking-card { gap: 7px 10px; }
+  .ranking-card-header h3 { overflow-wrap: anywhere; }
+  .ranking-card .ranking-position { font-size: 28px; }
+}
+
+.ranking-semester-line {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+.ranking-semester-details > span:last-child { flex-shrink: 0; }
+.ranking-card { padding-right: clamp(20px, 2.2vw, 28px); }
+.admin-overview-header, .ranking-page-header, .support-page-heading,
+.student-results-header, .student-detail-title, .student-welcome {
+  margin-bottom: 6px;
+}
+@media (max-width: 540px) {
+  .ranking-card { padding-right: 18px; }
+}
+
+.ranking-card { padding-right: clamp(24px, 3vw, 38px); }
+.ranking-semesters .ranking-semester-row { padding-right: clamp(24px, 3vw, 38px); }
+.ranking-semester-details {
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 8px 12px;
+}
+.ranking-semester-line { align-items: center; gap: 6px 10px; min-width: 0; }
+.ranking-semester-score { margin-left: auto; white-space: nowrap; text-align: right; }
+@media (max-width: 540px) {
+  .ranking-card, .ranking-semesters .ranking-semester-row { padding-right: 22px; }
+  .ranking-semester-line { flex-direction: column; align-items: flex-start; gap: 4px; }
+}
+
+.ranking-semesters .ranking-semester-row { column-gap: 20px; }
+@media (max-width: 540px) {
+  .ranking-semesters .ranking-semester-row { column-gap: 18px; }
+}
