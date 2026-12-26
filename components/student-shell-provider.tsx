@@ -2,13 +2,11 @@
 
 import { createContext, useContext } from "react";
 import type { AppUser } from "@/lib/queries/app-users";
-import type { StudentAppSnapshot } from "@/lib/queries/dashboard";
 import type { StudentLinkState } from "@/lib/queries/student-link";
 
 type StudentShellState = {
   user: AppUser;
   link: StudentLinkState | null;
-  snapshot: StudentAppSnapshot | null;
 };
 
 const StudentShellContext = createContext<StudentShellState | null>(null);

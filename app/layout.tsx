@@ -1,4 +1,7 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
+import { PerformanceReporter } from "@/components/performance-reporter";
+import { NavigationLoader } from "@/components/navigation-loader";
 import { Host_Grotesk, Instrument_Serif } from "next/font/google";
 import { PwaRegister } from "@/components/pwa-register";
 import { ToastProvider } from "@/components/toast-provider";
@@ -66,6 +69,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             `
           }}
         />
+        <Suspense fallback={null}><NavigationLoader /></Suspense>
+        <PerformanceReporter />
         <PwaRegister />
         <ToastProvider>{children}</ToastProvider>
       </body>

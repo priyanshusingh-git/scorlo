@@ -3,37 +3,32 @@ import { LoginBackground } from "@/components/login-background";
 
 export default function Loading() {
   return (
-    <main className="relative flex min-h-screen w-full flex-col items-center justify-center overflow-hidden bg-app px-4 py-8 sm:px-6 sm:py-12">
+    <main className="scorlo-login" aria-busy="true">
       <LoginBackground />
-
-      <div className="relative z-10 flex w-full max-w-[420px] flex-col items-center animate-pulse">
-        <div className="mb-4 flex w-[210px] justify-center sm:mb-5 sm:w-[236px]">
-          <Image
-            src="/brand/scorlo-premium-mark-transparent.png"
-            alt="Scorlo"
-            width={1083}
-            height={888}
-            className="mx-auto h-auto w-full object-contain opacity-80"
-            priority
-          />
-        </div>
-
-        <div className="relative w-full rounded-shell border border-line bg-surface p-7 shadow-scorlo sm:p-8">
-          <div className="mb-6">
-            <div className="h-7 w-24 rounded-lg bg-border-subtle/40" />
+      <span className="sr-only" role="status">Loading Scorlo</span>
+      <div className="scorlo-login-layout" aria-hidden="true">
+        <aside className="scorlo-login-intro">
+          <div className="scorlo-login-brand">
+            <Image src="/brand/scorlo-premium-mark-transparent.png" alt="" width={1083} height={888} className="scorlo-login-logo" priority />
+            <span>Academic workspace</span>
           </div>
-
-          <div className="space-y-4">
-            <div className="h-14 w-full rounded-inner bg-surface-muted/60" />
-            <div className="h-14 w-full rounded-inner bg-surface-muted/60" />
-            <div className="mt-6 h-14 w-full rounded-inner bg-border-subtle/40" />
+          <div className="scorlo-login-intro-copy">
+            <p className="scorlo-login-eyebrow">SCORLO WORKSPACE</p>
+            <h1>Your academic journey, in one place.</h1>
+            <p>View your results, track your progress, and stay connected to your academic workspace.</p>
           </div>
-
-          <div className="mt-6 flex flex-col items-center gap-4 pt-6">
-            <div className="h-3 w-32 rounded-full bg-border-subtle/20" />
-            <div className="h-3 w-48 rounded-full bg-border-subtle/20" />
+          <p className="scorlo-login-intro-footer">Made for the AKTU student journey</p>
+        </aside>
+        <section className="scorlo-login-form-panel">
+          <div className="space-y-5">
+            <div className="scorlo-skeleton h-10 w-28 rounded-lg" />
+            <div className="scorlo-skeleton h-4 w-3/4 rounded-lg" />
+            <div className="space-y-2"><div className="scorlo-skeleton h-3 w-16 rounded" /><div className="scorlo-skeleton h-12 w-full rounded-xl" /></div>
+            <div className="space-y-2"><div className="scorlo-skeleton h-3 w-20 rounded" /><div className="scorlo-skeleton h-12 w-full rounded-xl" /></div>
+            <div className="scorlo-skeleton h-12 w-full rounded-xl" />
+            <div className="scorlo-skeleton mx-auto h-3 w-32 rounded" />
           </div>
-        </div>
+        </section>
       </div>
     </main>
   );

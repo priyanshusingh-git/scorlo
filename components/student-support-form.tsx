@@ -69,8 +69,10 @@ export function StudentSupportForm() {
   }
 
   return (
-    <form className="space-y-4" onSubmit={handleSubmit}>
+    <form className="student-support-form" onSubmit={handleSubmit}>
       <div className="grid grid-cols-1 gap-3 md:grid-cols-[220px_minmax(0,1fr)]">
+        <label className="student-support-field">
+          <span>Issue type</span>
         <select
           value={issueType}
           onChange={(event) => setIssueType(event.target.value as typeof issueType)}
@@ -83,23 +85,31 @@ export function StudentSupportForm() {
             </option>
           ))}
         </select>
-
+        </label>
+        <label className="student-support-field">
+        <span>Title</span>
         <input
           value={title}
           onChange={(event) => setTitle(event.target.value)}
           className="rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink"
           placeholder="Short issue title"
+          required minLength={4} maxLength={160}
           disabled={pending}
         />
+        </label>
       </div>
 
+      <label className="student-support-field">
+      <span>Description</span>
       <textarea
         value={description}
         onChange={(event) => setDescription(event.target.value)}
         className="min-h-36 w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink"
         placeholder="Describe what is wrong, missing, or blocked. Include semester or subject code if relevant."
+        required minLength={10} maxLength={4000}
         disabled={pending}
       />
+      </label>
 
       <div className="flex flex-wrap items-center gap-3">
         <button

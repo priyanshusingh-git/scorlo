@@ -1,3 +1,4 @@
+import type { UserDirectoryFilters } from "@/lib/user-directory-filters";
 import "server-only";
 
 
@@ -237,18 +238,30 @@ export async function getAdminOverview(): Promise<AdminOverview> {
 
 export async function searchAdminUsers({
   query,
-  role = "student"
+  role = "student",
+  page = 1,
+  pageSize = 20,
+  filters
 }: {
   query?: string;
   role?: string;
+  page?: number;
+  pageSize?: number;
+  filters?: UserDirectoryFilters;
 }) {
 
   const sql = getSql();
   const pattern = buildSearchPattern(query);
   const roleFilter = role?.trim() ?? "";
+  const linkFilter = filters?.link ?? "";
+  const verificationFilter = filters?.verification ?? "";
+  const dashboardFilter = filters?.dashboard ?? "";
+  const safePage = Math.max(1, Math.floor(page));
+  const safePageSize = Math.min(100, Math.max(1, Math.floor(pageSize)));
 
   return (await sql`
     SELECT
+      COUNT(*) OVER()::int AS total_count,
       au.id,
       au.email,
       au.display_name,
@@ -281,6 +294,15 @@ export async function searchAdminUsers({
       LIMIT 1
     ) dr ON TRUE
     WHERE (${roleFilter} = '' OR au.role = ${roleFilter})
+      AND (${linkFilter} = '' OR
+        (${linkFilter} = 'no_link' AND sl.id IS NULL) OR
+        (${linkFilter} <> 'no_link' AND sl.status = ${linkFilter}))
+      AND (${verificationFilter} = '' OR
+        (${verificationFilter} = 'verified' AND au.email_verified = TRUE) OR
+        (${verificationFilter} = 'unverified' AND au.email_verified = FALSE))
+      AND (${dashboardFilter} = '' OR
+        (${dashboardFilter} = 'enabled' AND COALESCE(aua.dashboard_access_enabled, TRUE) = TRUE) OR
+        (${dashboardFilter} = 'disabled' AND COALESCE(aua.dashboard_access_enabled, TRUE) = FALSE))
       AND (
         ${!pattern.enabled}
         OR au.email ILIKE ${pattern.value}
@@ -289,8 +311,9 @@ export async function searchAdminUsers({
         OR COALESCE(st.name, '') ILIKE ${pattern.value}
       )
     ORDER BY au.updated_at DESC, au.id DESC
-    LIMIT 50
-  `) as AdminUserRow[];
+    LIMIT ${safePageSize}
+    OFFSET ${(safePage - 1) * safePageSize}
+  `) as (AdminUserRow & { total_count: number })[];
 }
 
 export async function searchAdminAccounts({ query }: { query?: string }) {
@@ -326,7 +349,6 @@ export async function searchAdminAccounts({ query }: { query?: string }) {
         ) ILIKE ${pattern.value}
       )
     ORDER BY (au.email = ${MAIN_ADMIN_EMAIL}) DESC, au.updated_at DESC, au.id DESC
-    LIMIT 50
   `) as AdminAccountRow[];
 }
 

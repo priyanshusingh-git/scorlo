@@ -430,8 +430,9 @@ export function AdminCreateAdminForm({
   }
 
   return (
-    <div className="space-y-3">
-      <div className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-5">
+    <div className="staff-create-form">
+      <div className="staff-create-fields">
+        <label className="staff-create-field"><span>Staff name</span>
         <input
           value={name}
           onChange={(event) => setName(event.target.value)}
@@ -439,6 +440,8 @@ export function AdminCreateAdminForm({
           placeholder="Staff name"
           disabled={pending}
         />
+        </label>
+        <label className="staff-create-field"><span>Email address</span>
         <input
           value={email}
           onChange={(event) => setEmail(event.target.value)}
@@ -446,6 +449,8 @@ export function AdminCreateAdminForm({
           placeholder="staff@glbitm.ac.in"
           disabled={pending}
         />
+        </label>
+        <label className="staff-create-field"><span>Temporary password</span>
         <input
           type="password"
           value={password}
@@ -454,6 +459,8 @@ export function AdminCreateAdminForm({
           placeholder="Temporary password"
           disabled={pending}
         />
+        </label>
+        <label className="staff-create-field"><span>Staff role</span>
         <select
           value={staffType}
           onChange={(event) => {
@@ -470,6 +477,8 @@ export function AdminCreateAdminForm({
           <option value="teacher">Teacher</option>
           {actorType === "main_admin" ? <option value="placement_cell">Placement cell</option> : null}
         </select>
+        </label>
+        <label className="staff-create-field"><span>Branch</span>
         <select
           value={branchLocked ? actorBranchName ?? "" : branchName}
           onChange={(event) => setBranchName(event.target.value)}
@@ -483,12 +492,13 @@ export function AdminCreateAdminForm({
             </option>
           ))}
         </select>
+        </label>
       </div>
       <button
         type="button"
         disabled={pending}
         onClick={handleCreate}
-        className="inline-flex items-center gap-2 rounded-xl bg-ink px-4 py-3 text-sm font-semibold text-white disabled:opacity-60"
+        className="staff-create-submit"
       >
         {pending ? <LoaderCircle className="h-4 w-4 animate-spin" /> : null}
         <span>{pending ? "Creating..." : actorType === "hod" ? "Create teacher" : "Create staff account"}</span>

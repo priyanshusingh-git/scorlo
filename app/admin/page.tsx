@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { UsersRound, UserRound, Link2, Clock3, CircleX, GraduationCap, ListOrdered } from "lucide-react";
 import { redirect } from "next/navigation";
 import { AdminSectionFallback, AdminStatsFallback } from "@/components/admin-stream-fallback";
 import { SectionBlock } from "@/components/section-block";
@@ -19,12 +20,13 @@ export default async function AdminOverviewPage() {
   const overviewPromise = getAdminOverview();
 
   return (
-    <>
+    <div className="admin-overview">
+      <header className="admin-overview-header"><h1>Admin overview</h1></header>
       <Suspense fallback={<AdminStatsFallback />}>
         <OverviewStats overviewPromise={overviewPromise} />
       </Suspense>
 
-      <section className="grid grid-cols-1 gap-5 2xl:grid-cols-2">
+      <section className="admin-overview-activity">
         <Suspense
           fallback={
             <AdminSectionFallback
@@ -49,7 +51,7 @@ export default async function AdminOverviewPage() {
           <RecentAuditLogsSection overviewPromise={overviewPromise} />
         </Suspense>
       </section>
-    </>
+    </div>
   );
 }
 
@@ -61,14 +63,14 @@ async function OverviewStats({
   const overview = await overviewPromise;
 
   return (
-    <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      <StatCard label="App users" value={overview.counts.totalUsers} />
-      <StatCard label="Admins" value={overview.counts.totalAdmins} />
-      <StatCard label="Linked accounts" value={overview.counts.linkedAccounts} />
-      <StatCard label="Pending requests" value={overview.counts.pendingRequests} />
-      <StatCard label="Rejected links" value={overview.counts.rejectedLinks} />
-      <StatCard label="Students" value={overview.counts.totalStudents} />
-      <StatCard label="Ranking rows" value={overview.counts.totalRankingRows} />
+    <section className="admin-overview-stats" aria-label="Overview statistics">
+      <StatCard icon={UsersRound} label="App users" value={overview.counts.totalUsers} />
+      <StatCard icon={UserRound} label="Admins" value={overview.counts.totalAdmins} />
+      <StatCard icon={Link2} label="Linked accounts" value={overview.counts.linkedAccounts} />
+      <StatCard icon={Clock3} label="Pending requests" value={overview.counts.pendingRequests} />
+      <StatCard icon={CircleX} label="Rejected links" value={overview.counts.rejectedLinks} />
+      <StatCard icon={GraduationCap} label="Students" value={overview.counts.totalStudents} />
+      <StatCard icon={ListOrdered} label="Ranking rows" value={overview.counts.totalRankingRows} />
     </section>
   );
 }
@@ -83,12 +85,13 @@ async function RecentLoginsSection({
   return (
     <SectionBlock
       title="Recent login activity"
+      className="admin-overview-panel"
     >
-      <div className="space-y-3">
+      <div className="admin-overview-list">
         {overview.recentLogins.map((user) => (
           <div
             key={user.id}
-            className="flex flex-wrap items-center justify-between gap-3 rounded-[1.2rem] border border-line bg-surface px-4 py-3"
+            className="admin-overview-row"
           >
             <div>
               <div className="text-sm font-semibold text-ink">{user.email}</div>
@@ -114,13 +117,14 @@ async function RecentAuditLogsSection({
   return (
     <SectionBlock
       title="Recent admin actions"
+      className="admin-overview-panel"
     >
-      <div className="space-y-3">
+      <div className="admin-overview-list">
         {overview.recentAuditLogs.length > 0 ? (
           overview.recentAuditLogs.map((log) => (
             <div
               key={log.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-[1.2rem] border border-line bg-surface px-4 py-3"
+              className="admin-overview-row"
             >
               <div>
                 <div className="text-sm font-semibold text-ink">{formatAdminActionLabel(log.action_key)}</div>
@@ -139,12 +143,18 @@ async function RecentAuditLogsSection({
   );
 }
 
-function StatCard({ label, value }: { label: string; value: number }) {
+function StatCard({ label, value, icon: Icon }: {
+  label: string;
+  value: number;
+  icon: typeof UsersRound;
+}) {
   return (
-    <div className="surface-panel relative overflow-hidden rounded-[1.6rem] border border-white/70 px-4 py-5 shadow-[0_22px_55px_-38px_rgba(16,32,49,0.42)]">
-      <div className="absolute -right-6 top-0 h-20 w-20 rounded-full bg-accent/10 blur-3xl" />
-      <div className="relative text-[11px] uppercase tracking-[0.18em] text-mist">{label}</div>
-      <div className="relative mt-3 text-[2.45rem] font-semibold tracking-[-0.08em] text-ink">{value}</div>
-    </div>
+    <article className="admin-overview-stat">
+      <div className="admin-overview-stat-heading">
+        <span className="admin-overview-stat-icon"><Icon size={18} aria-hidden="true" /></span>
+        <span>{label}</span>
+      </div>
+      <div className="admin-overview-stat-value">{value.toLocaleString("en-IN")}</div>
+    </article>
   );
 }

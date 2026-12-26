@@ -1,5 +1,5 @@
 function SkeletonBlock({ className }: { className: string }) {
-  return <div aria-hidden="true" className={`animate-pulse rounded-[1.2rem] bg-line/60 ${className}`} />;
+  return <div aria-hidden="true" className={`scorlo-skeleton rounded-[1.2rem] ${className}`} />;
 }
 
 export function AdminPageSkeleton({

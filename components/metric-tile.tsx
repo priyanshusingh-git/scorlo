@@ -1,14 +1,22 @@
+import { Activity, AlertCircle, Award, Percent } from "lucide-react";
 import type { DashboardMetricTile } from "@/lib/dashboard-view";
-import { cn } from "@/lib/utils";
+
+const metricIcons = {
+  accent: Award,
+  warning: Percent,
+  success: Activity,
+  danger: AlertCircle
+};
 
 export function MetricTile({ metric }: { metric: DashboardMetricTile }) {
+  const Icon = metricIcons[metric.tone];
   return (
-    <div className="surface-2 relative min-h-40 overflow-hidden rounded-[1.6rem] border border-line p-4 shadow-[0_24px_60px_-38px_rgba(16,32,49,0.45)]">
-      <div className="relative mb-8 flex items-start justify-between gap-3">
-        <div className="text-xs font-medium uppercase tracking-[0.2em] text-mist">{metric.label}</div>
+    <div className={`student-metric student-metric-${metric.tone}`}>
+      <div className="student-metric-top">
+        <span className="student-metric-icon"><Icon size={19} strokeWidth={1.9} aria-hidden="true" /></span>
+        <span className="student-metric-label">{metric.label}</span>
       </div>
-      <div className="relative text-[2.55rem] font-bold tracking-[-0.09em] text-ink">{metric.value}</div>
-      <p className="relative mt-3 max-w-xs text-sm leading-6 text-slate">{metric.hint}</p>
+      <div className="student-metric-value">{metric.value}</div>
     </div>
   );
 }

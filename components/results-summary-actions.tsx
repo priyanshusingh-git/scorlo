@@ -1,48 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { jsPDF } from "jspdf";
 import { Download, LoaderCircle } from "lucide-react";
-import type { StudentAppSnapshot } from "@/lib/queries/dashboard";
-
-function buildSummaryText(snapshot: StudentAppSnapshot) {
-  const { dashboard } = snapshot;
-  const lines = [
-    "Scorlo Result Summary",
-    `Name: ${dashboard.student.name ?? "Not available"}`,
-    `Roll No: ${dashboard.student.roll_no}`,
-    `Branch: ${dashboard.student.branch_name ?? "Not available"}`,
-    `CGPA: ${dashboard.metrics.cgpa ?? "--"}`,
-    `Overall Percentage: ${dashboard.metrics.overall_percentage ?? "--"}`,
-    `Active Backs: ${dashboard.metrics.active_backs}`,
-    `Cleared Backs: ${dashboard.metrics.cleared_backs}`,
-    "",
-    "Semesters"
-  ];
-
-  for (const semester of dashboard.semesters) {
-    lines.push(
-      `Semester ${semester.semester_no}: SGPA ${semester.sgpa ?? "--"} • ${semester.status_badge_label}`
-    );
-  }
-
-  return lines.join("\n");
-}
-
-function formatDeclarationDate(value: string) {
-  if (!value) return "Unavailable";
-
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) {
-    return value;
-  }
-
-  return new Intl.DateTimeFormat("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric"
-  }).format(parsed);
-}
+import type { DashboardPayload } from "@/lib/queries/dashboard";
 
 function sanitizeFileName(value: string) {
   return value
@@ -51,14 +11,14 @@ function sanitizeFileName(value: string) {
     .toLowerCase();
 }
 
-export function ResultsSummaryActions({ snapshot }: { snapshot: StudentAppSnapshot }) {
+export function ResultsSummaryActions({ dashboard }: { dashboard: DashboardPayload }) {
   const [pendingExport, setPendingExport] = useState(false);
 
   async function handleExportPdf() {
     setPendingExport(true);
 
     try {
-      const { dashboard } = snapshot;
+      const { jsPDF } = await import("jspdf");
       const doc = new jsPDF({
         unit: "pt",
         format: "a4"

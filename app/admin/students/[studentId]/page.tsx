@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { AdminDangerButton } from "@/components/admin-actions";
 import { AdminStudentExportTrigger } from "@/components/admin-student-export-trigger";
-import { SectionBlock } from "@/components/section-block";
 import { StatusBadge } from "@/components/status-badge";
 import { isMainAdminUser, requireAdminSession } from "@/lib/auth/admin";
 import { formatBranchLabel } from "@/lib/branch-label";
@@ -35,133 +36,157 @@ export default async function AdminStudentProfilePage({ params }: PageProps) {
   const rankings = await getRankingsForStudent(parsedStudentId);
 
   return (
-    <div className="animate-route-content-in space-y-5 lg:space-y-6">
-      <SectionBlock
-        title={detail.name ?? "Unnamed student"}
-        actions={
-          <AdminStudentExportTrigger
-            mode="single"
-            studentId={detail.id}
-            studentLabel={detail.name ?? detail.roll_no}
-          />
-        }
-      >
-        <div className="flex flex-wrap gap-2">
+    <div className="admin-student-profile">
+      <Link href="/admin/students" className="student-profile-back"><ArrowLeft size={16} /> Students</Link>
+      <header className="student-profile-hero">
+        <div className="student-profile-hero-top">
+          <div className="student-profile-avatar" aria-hidden="true">{(detail.name ?? "S").slice(0, 1).toUpperCase()}</div>
+          <div className="student-profile-heading">
+            <h1>{detail.name ?? "Unnamed student"}</h1>
+            <p>{detail.roll_no}{detail.branch_name ? ` · ${formatBranchLabel(detail.branch_name)}` : ""}</p>
+          </div>
+          <AdminStudentExportTrigger mode="single" studentId={detail.id} studentLabel={detail.name ?? detail.roll_no} />
+        </div>
+        <div className="student-profile-badges">
           <StatusBadge tone={detail.linked_app_user_id ? "success" : "warning"}>
             {detail.linked_app_user_id ? "Linked" : "Unlinked"}
           </StatusBadge>
           {detail.passing_year ? <StatusBadge tone="info">Batch {detail.passing_year}</StatusBadge> : null}
-          {detail.branch_name ? <StatusBadge tone="info">{formatBranchLabel(detail.branch_name)}</StatusBadge> : null}
-          <StatusBadge tone="accent">{detail.roll_no}</StatusBadge>
         </div>
+      </header>
 
-        <div className="mt-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
-          <InfoTile label="CGPA" value={detail.cgpa ?? "--"} />
-          <InfoTile label="Overall %" value={detail.overall_percentage ?? "--"} />
-          <InfoTile label="Active backs" value={String(detail.active_backs)} />
-          <InfoTile label="Cleared backs" value={String(detail.cleared_backs)} />
+      <section className="student-profile-metrics" aria-label="Academic summary">
+        <InfoTile label="CGPA" value={detail.cgpa ?? "--"} />
+        <InfoTile label="Overall %" value={detail.overall_percentage ?? "--"} />
+        <InfoTile label="Active backs" value={String(detail.active_backs)} />
+        <InfoTile label="Cleared backs" value={String(detail.cleared_backs)} />
+      </section>
+
+      <details className="student-profile-extra">
+        <summary className="student-profile-details-button">
+          <span className="details-show">Show student details</span>
+          <span className="details-hide">Hide student details</span>
+        </summary>
+        <div className="student-profile-extra-content">
+      <section className="student-profile-panel">
+        <h2>Student details</h2>
+        <dl className="student-profile-detail-grid">
+          <ProfileDetail label="Enrollment number" value={detail.enrollment_no} />
+          <ProfileDetail label="Course" value={detail.course_name} />
+          <ProfileDetail label="Branch" value={detail.branch_name ? formatBranchLabel(detail.branch_name) : null} />
+          <ProfileDetail label="Institute" value={detail.institute_name} />
+          <ProfileDetail label="Passing year" value={detail.passing_year} />
+          <ProfileDetail label="Course code" value={detail.course_code} />
+          <ProfileDetail label="Branch code" value={detail.branch_code} />
+          <ProfileDetail label="Institute code" value={detail.institute_code} />
+        </dl>
+      </section>
+
+      <section className="student-profile-panel">
+        <h2>Personal details</h2>
+        <dl className="student-profile-detail-grid">
+          <ProfileDetail label="Gender" value={detail.gender} />
+          <ProfileDetail label="Father's name" value={detail.father_name} />
+          <ProfileDetail label="Mother's name" value={detail.mother_name} />
+          <ProfileDetail label="Linked email" value={detail.linked_email} />
+        </dl>
+      </section>
         </div>
-      </SectionBlock>
+      </details>
 
-      <SectionBlock title="Rankings">
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <RankingScopeCard
-            title="Branch ranking"
+      <section className="student-profile-panel">
+        <h2>Rankings</h2>
+        <div className="student-profile-rankings">
+          <RankingScopeCard title="Branch ranking"
             metricRank={rankings?.scopes.branch.metrics.cgpa.self_rank ?? null}
-            percentageRank={rankings?.scopes.branch.metrics.percentage.self_rank ?? null}
-          />
-          <RankingScopeCard
-            title="Batch ranking"
+            percentageRank={rankings?.scopes.branch.metrics.percentage.self_rank ?? null} />
+          <RankingScopeCard title="Batch ranking"
             metricRank={rankings?.scopes.batch.metrics.cgpa.self_rank ?? null}
-            percentageRank={rankings?.scopes.batch.metrics.percentage.self_rank ?? null}
-          />
+            percentageRank={rankings?.scopes.batch.metrics.percentage.self_rank ?? null} />
         </div>
-      </SectionBlock>
+      </section>
 
-      <SectionBlock title="Semesters">
-        <div className="space-y-3">
-          {detail.recent_semesters.map((semester) => {
-            const branchSemesterRank =
-              rankings?.scopes.branch.semester_metrics.find((item) => item.semester_no === semester.semester_no) ?? null;
-            const batchSemesterRank =
-              rankings?.scopes.batch.semester_metrics.find((item) => item.semester_no === semester.semester_no) ?? null;
-
-            return (
-              <div
-                key={semester.semester_no}
-                className="rounded-[1.1rem] border border-line bg-surface px-4 py-4"
-              >
-                <div className="flex flex-wrap items-center gap-2">
-                  <div className="text-sm font-semibold text-ink">Semester {semester.semester_no}</div>
-                  <StatusBadge tone={normalizeSemesterStatusTone(semester.result_status, detail.active_backs)}>
-                    {normalizeSemesterStatus(semester.result_status, detail.active_backs)}
-                  </StatusBadge>
-                </div>
-                <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3">
-                  <InfoTile label="SGPA" value={semester.sgpa ?? "--"} />
-                  <InfoTile
-                    label="Branch rank"
-                    value={formatRankValue(branchSemesterRank?.self_rank ?? null)}
-                  />
-                  <InfoTile
-                    label="Batch rank"
-                    value={formatRankValue(batchSemesterRank?.self_rank ?? null)}
-                  />
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </SectionBlock>
+      <section className="student-profile-panel">
+        <h2>Semesters</h2>
+        {detail.recent_semesters.length ? (
+          <div className="student-profile-semester-scroll" role="region" aria-label="Semester summary" tabIndex={0}>
+            <table className="student-profile-semester-table">
+              <thead><tr><th scope="col">Sem</th><th scope="col">SGPA</th><th scope="col">Branch rank</th><th scope="col">Batch rank</th><th scope="col" className="student-extra-column">Marks</th><th scope="col" className="student-extra-column">Percentage</th><th scope="col" className="student-extra-column">Session</th><th scope="col" className="student-extra-column">Declared</th><th scope="col">Status</th></tr></thead>
+              <tbody>{detail.recent_semesters.map((semester) => {
+                const branchRank = rankings?.scopes.branch.semester_metrics.find((item) => item.semester_no === semester.semester_no)?.self_rank ?? null;
+                const batchRank = rankings?.scopes.batch.semester_metrics.find((item) => item.semester_no === semester.semester_no)?.self_rank ?? null;
+                return (
+                  <tr key={semester.semester_no}>
+                    <th scope="row">Sem {semester.semester_no}</th>
+                    <td>{semester.sgpa ?? "--"}</td>
+                    <td>{formatRankValue(branchRank)}</td>
+                    <td>{formatRankValue(batchRank)}</td>
+                    <td className="student-extra-column">{semester.total_marks_obtained ?? "—"}{semester.max_marks !== null ? ` / ${semester.max_marks}` : ""}</td>
+                    <td className="student-extra-column">{semester.percentage !== null ? `${semester.percentage}%` : "—"}</td>
+                    <td className="student-extra-column">{[semester.session_id, semester.session_type].filter(Boolean).join(" · ") || "—"}</td>
+                    <td className="student-extra-column">{semester.date_of_declaration ?? "—"}</td>
+                    <td><StatusBadge tone={normalizeSemesterStatusTone(semester.result_status, detail.active_backs)}>
+                      {normalizeSemesterStatus(semester.result_status, detail.active_backs)}
+                    </StatusBadge></td>
+                  </tr>
+                );
+              })}</tbody>
+            </table>
+          </div>
+        ) : <p className="text-sm text-slate">No semester records available.</p>}
+      </section>
 
       {isMainAdmin ? (
-        <SectionBlock title="Danger zone">
-          <AdminDangerButton
-            label="Delete student academic record"
-            url={`/api/admin/students/${detail.id}`}
-            confirmMessage={`Delete the academic record for ${detail.roll_no}? This removes dependent academic tables and resets any linked app account.`}
-            successMessage="Student record deleted."
-          />
-        </SectionBlock>
+        <details className="student-profile-danger">
+          <summary>Danger zone</summary>
+          <div className="student-profile-danger-body">
+            <AdminDangerButton label="Delete student academic record" url={`/api/admin/students/${detail.id}`}
+              confirmMessage={`Delete the academic record for ${detail.roll_no}? This removes dependent academic tables and resets any linked app account.`}
+              successMessage="Student record deleted." />
+          </div>
+        </details>
       ) : null}
+    </div>
+  );
+}
+
+function ProfileDetail({ label, value }: { label: string; value: string | number | null | undefined }) {
+  return (
+    <div className="student-profile-detail">
+      <dt>{label}</dt>
+      <dd>{value === null || value === undefined || value === "" ? "—" : value}</dd>
     </div>
   );
 }
 
 function InfoTile({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-[1rem] border border-line bg-surface px-3 py-3 sm:px-4">
-      <div className="text-[10px] uppercase tracking-[0.12em] text-mist sm:text-[11px] sm:tracking-[0.16em]">
-        {label}
-      </div>
-      <div className="mt-1 text-sm font-medium text-ink sm:text-[0.95rem]">{value}</div>
+    <div className="student-profile-tile">
+      <div>{label}</div>
+      <strong>{value}</strong>
     </div>
   );
 }
 
-function RankingScopeCard({
-  title,
-  metricRank,
-  percentageRank,
-}: {
+function RankingScopeCard({ title, metricRank, percentageRank }: {
   title: string;
   metricRank: number | null;
   percentageRank: number | null;
 }) {
   return (
-    <div className="rounded-[1.1rem] border border-line bg-surface px-4 py-4">
-      <div className="text-sm font-semibold text-ink">{title}</div>
-      <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
+    <article className="student-profile-rank-card">
+      <h3>{title}</h3>
+      <div className="student-profile-rank-values">
         <InfoTile label="CGPA rank" value={formatRankValue(metricRank)} />
         <InfoTile label="Percentage rank" value={formatRankValue(percentageRank)} />
       </div>
-    </div>
+    </article>
   );
 }
 
 function formatRankValue(rank: number | null) {
   if (!rank) return "--";
-  return `#${rank}`;
+  return String(rank);
 }
 
 function normalizeSemesterStatus(value: string | null, activeBacks: number) {

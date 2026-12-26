@@ -575,7 +575,8 @@ async function buildDashboardDataForStudent(studentId: number): Promise<Dashboar
   const student = studentRows[0] ?? null;
   if (!student) return null;
 
-  const metricRows = (await sql`
+  const [metricRows, semesters] = await Promise.all([
+    sql`
     SELECT
       latest_sgpa::text,
       overall_percentage::text,
@@ -584,9 +585,8 @@ async function buildDashboardDataForStudent(studentId: number): Promise<Dashboar
     FROM student_metrics
     WHERE student_id = ${studentId}
     LIMIT 1
-  `) as MetricRow[];
-
-  const semesters = (await sql`
+    `,
+    sql`
     WITH ranked_semesters AS (
       SELECT
         sr.id,
@@ -625,12 +625,14 @@ async function buildDashboardDataForStudent(studentId: number): Promise<Dashboar
     FROM ranked_semesters
     WHERE row_no = 1
     ORDER BY semester_no DESC
-  `) as SemesterRow[];
+    `
+  ]) as [MetricRow[], SemesterRow[]];
 
   const semesterIds = new Set(semesters.map((semester) => semester.id));
-  const subjectRows = (semesterIds.size === 0
+  const [subjectRows, copSubjectsRows] = await Promise.all([
+    semesterIds.size === 0
     ? []
-    : ((await sql`
+    : sql`
       SELECT
         sub.semester_result_id,
         sub.id,
@@ -648,16 +650,16 @@ async function buildDashboardDataForStudent(studentId: number): Promise<Dashboar
       JOIN result_sessions rs ON rs.id = sr.result_session_id
       WHERE rs.student_id = ${studentId}
       ORDER BY sr.semester_no DESC, sub.code ASC
-    `) as Array<SubjectRow & { semester_no: number; type: string | null }>));
-
-  const copSubjectsRows = (semesterIds.size === 0
+    `,
+    semesterIds.size === 0
     ? []
-    : ((await sql`
+    : sql`
       SELECT sr.semester_no, rs.cop_subjects
       FROM semester_results sr
       JOIN result_sessions rs ON rs.id = sr.result_session_id
       WHERE rs.student_id = ${studentId}
-    `) as Array<{ semester_no: number; cop_subjects: string[] }>));
+    `
+  ]) as [Array<SubjectRow & { semester_no: number; type: string | null }>, Array<{ semester_no: number; cop_subjects: string[] }>];
 
   const copSubjectsBySemNo = new Map<number, Set<string>>();
   for (const row of copSubjectsRows) {
@@ -875,16 +877,20 @@ async function buildStudentAppSnapshot(studentId: number): Promise<StudentAppSna
   const dashboard = await buildDashboardDataForStudent(studentId);
   if (!dashboard) return null;
   const builtAt = new Date().toISOString();
+  const [academicUpdatedAt, rankings] = await Promise.all([
+    getAcademicUpdatedAt(studentId),
+    getRankingsForStudent(studentId)
+  ]);
 
   return {
     dashboard,
     meta: {
-      academic_updated_at: await getAcademicUpdatedAt(studentId),
+      academic_updated_at: academicUpdatedAt,
       snapshot_updated_at: builtAt
     },
     home_view: buildHomeView(dashboard),
     results_view: buildResultsSummary(dashboard),
-    rankings: await getRankingsForStudent(studentId)
+    rankings
   };
 }
 
@@ -975,7 +981,11 @@ export async function getStudentAppSnapshot(studentId: number): Promise<StudentA
       if (cached) {
         return cached;
       }
-      return rebuildDashboardCacheForStudent(id);
+      // A cache miss can occur during rendering. Persist the snapshot without
+      // invalidating the very cache currently being populated.
+      const snapshot = await buildStudentAppSnapshot(id);
+      if (snapshot) await writeSnapshotCache(id, snapshot);
+      return snapshot;
     },
     [`student-snapshot-${studentId}`],
     {

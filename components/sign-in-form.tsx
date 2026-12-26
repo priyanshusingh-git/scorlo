@@ -97,6 +97,14 @@ export function SignInForm({
   const resending = activeAction === "resend";
 
   useEffect(() => {
+    const loading = Boolean(submitting || redirectingTo);
+    window.dispatchEvent(new CustomEvent("scorlo:loading", { detail: loading }));
+    return () => {
+      if (loading) window.dispatchEvent(new CustomEvent("scorlo:loading", { detail: false }));
+    };
+  }, [submitting, redirectingTo]);
+
+  useEffect(() => {
     // Initialize Firebase client immediately on mount
     const auth = getFirebaseClientAuth();
     void setPersistence(auth, inMemoryPersistence).catch(() => {
@@ -382,40 +390,10 @@ export function SignInForm({
     );
   }
 
-  if (redirectingTo) {
-    return (
-      <div className="space-y-6">
-        <div className="space-y-2">
-          <h2 className="text-xl font-bold tracking-[-0.02em] text-ink">
-            Opening {redirectingTo === "admin" ? "admin workspace" : "student workspace"}
-          </h2>
-          <p className="text-sm leading-relaxed text-slate">
-            Your session is ready. Taking you to the next screen now.
-          </p>
-        </div>
-
-        <div className="rounded-inner border border-line bg-surface-muted p-4">
-          <div className="flex items-center gap-3">
-            <LoaderCircle className="h-4 w-4 animate-spin text-accent" />
-            <span className="text-sm font-medium text-ink">Preparing your dashboard...</span>
-          </div>
-          <div className="mt-4 space-y-3">
-            <div className="h-12 animate-pulse rounded-inner bg-line/50" />
-            <div className="grid grid-cols-2 gap-3">
-              <div className="h-20 animate-pulse rounded-inner bg-line/50" />
-              <div className="h-20 animate-pulse rounded-inner bg-line/50" />
-            </div>
-            <div className="h-28 animate-pulse rounded-inner bg-line/50" />
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form onSubmit={handleSubmit} className="scorlo-account-form space-y-6">
       <div className="space-y-2">
-        <h2 className="text-xl font-bold tracking-[-0.02em] text-ink">
+        <h2 className="scorlo-account-title text-ink">
           {titles[mode].h2}
         </h2>
         <p className="text-sm leading-relaxed text-slate">{titles[mode].subtitle}</p>
@@ -427,8 +405,12 @@ export function SignInForm({
           <p className="mt-1">
             {status?.message || "A verification link has been sent. You will not be able to log in until your account is verified."}
           </p>
-          <div className="mt-4 text-[10px] font-bold uppercase tracking-[0.08em] text-mist/60">
-            Check your spam folder too.
+          <div className="verification-spam-warning" role="note">
+            <AlertCircle size={19} aria-hidden="true" />
+            <div>
+              <strong>Check your spam or junk folder</strong>
+              <p>If the verification email isn’t in your inbox, check your spam or junk folder.</p>
+            </div>
           </div>
         </div>
       ) : (
@@ -615,10 +597,14 @@ export function SignInForm({
         ) : (
           <button
             type="submit"
-            disabled={submitting}
+            disabled={submitting || Boolean(redirectingTo)}
             className="group relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-inner bg-ink px-5 py-4 text-sm font-bold text-white transition-all hover:bg-ink/90 active:scale-[0.98] disabled:opacity-60 disabled:hover:scale-100"
           >
-            {submitting ? (
+            {redirectingTo ? (
+              <span className="flex items-center gap-2" role="status">
+                <LoaderCircle className="h-4 w-4 animate-spin" /> Opening workspace…
+              </span>
+            ) : submitting ? (
               <div className="flex items-center gap-3">
                 <div className="flex gap-1.5">
                   <div className="h-1.5 w-1.5 animate-bounce rounded-full bg-white/40 [animation-delay:-0.3s]" />

@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { AdminDesktopNav } from "@/components/admin-nav";
 import { AdminBottomNav } from "@/components/admin-bottom-nav";
 import { InstallAppPrompt } from "@/components/install-app-prompt";
@@ -26,17 +27,25 @@ export async function AdminShell({
           </div>
         }
       />
-      <div className="grid min-h-[calc(100vh-2rem)] grid-cols-1 gap-6 lg:grid-cols-[296px_minmax(0,1fr)] xl:grid-cols-[312px_minmax(0,1fr)]">
-        <aside className="ink-panel sticky top-8 hidden h-[calc(100vh-4rem)] overflow-hidden text-white lg:flex lg:flex-col lg:rounded-[2.3rem] lg:p-7 lg:shadow-[0_30px_80px_-42px_rgba(6,16,26,0.9)]">
+      <div className="grid min-h-[calc(100vh-2rem)] grid-cols-1 gap-6 lg:grid-cols-[208px_minmax(0,1fr)] xl:grid-cols-[224px_minmax(0,1fr)]">
+        <aside className="admin-compact-sidebar ink-panel sticky top-8 hidden h-[calc(100vh-4rem)] overflow-hidden text-white lg:flex lg:flex-col lg:rounded-[2.3rem] lg:p-7 lg:shadow-[0_30px_80px_-42px_rgba(6,16,26,0.9)]">
           <div className="absolute -right-12 top-4 h-44 w-44 rounded-full bg-warning/18 blur-3xl" />
           <div className="absolute -left-10 bottom-10 h-40 w-40 rounded-full bg-accent/22 blur-3xl" />
           <div className="flex h-full flex-col">
-            <div className="flex flex-col gap-1">
-              <span className="font-display text-[2.15rem] leading-none tracking-[-0.08em] text-white">
-                Scorlo
-              </span>
+            <div className="admin-sidebar-brand">
+              <Image
+                src="/brand/scorlo-premium-mark-transparent.png"
+                alt=""
+                width={1083}
+                height={888}
+                className="student-sidebar-mark"
+              />
+              <div>
+                <span className="font-display leading-none tracking-[-0.06em] text-white">Scorlo</span>
+                <div className="student-sidebar-caption">Admin workspace</div>
+              </div>
             </div>
-            <div className="mt-8 flex-1">
+            <div className="admin-sidebar-navigation flex-1">
               <AdminDesktopNav staffType={staffType} />
             </div>
             <LogoutButton className="mt-5 inline-flex items-center gap-2 rounded-[1rem] border border-white/10 bg-white/8 px-4 py-3 text-sm font-semibold text-white transition hover:bg-white/12 disabled:opacity-60" />

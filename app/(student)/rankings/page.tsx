@@ -1,24 +1,7 @@
-"use client";
+import { RankingsPage } from "@/components/student-pages/rankings";
+import { getStudentPageSnapshot } from "@/lib/student-page-data";
 
-import { ClientRedirect } from "@/components/client-redirect";
-import { LeaderboardTabs } from "@/components/leaderboard";
-import { useStudentShell } from "@/components/student-shell-provider";
-
-export default function RankingsPage() {
-  const { link, snapshot } = useStudentShell();
-
-  if (!link || link.status !== "linked") {
-    return <ClientRedirect href="/profile" />;
-  }
-
-  const rankings = snapshot?.rankings ?? null;
-  if (!rankings) {
-    return <ClientRedirect href="/profile" />;
-  }
-
-  return (
-    <>
-      <LeaderboardTabs rankings={rankings} />
-    </>
-  );
+export default async function Page() {
+  const snapshot = await getStudentPageSnapshot();
+  return <RankingsPage rankings={snapshot?.rankings ?? null} />;
 }

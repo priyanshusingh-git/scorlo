@@ -16,8 +16,9 @@ export default async function AdminMaintenancePage() {
   const infoPromise = getAdminMaintenanceInfo();
 
   return (
-    <>
-      <section className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(280px,0.78fr)_minmax(0,1.22fr)]">
+    <div className="admin-maintenance-page">
+      <header className="admin-overview-header"><h1>Maintenance</h1></header>
+      <section className="maintenance-layout">
         <Suspense
           fallback={
             <AdminSectionFallback
@@ -42,7 +43,7 @@ export default async function AdminMaintenancePage() {
           <MaintenanceLogs infoPromise={infoPromise} />
         </Suspense>
       </section>
-    </>
+    </div>
   );
 }
 
@@ -54,7 +55,7 @@ async function MaintenanceControls({
   const info = await infoPromise;
 
   return (
-    <div className="space-y-5 xl:sticky xl:top-8 xl:self-start">
+    <div className="maintenance-controls">
       <SectionBlock
         title="Ranking cache"
       >
@@ -100,7 +101,7 @@ async function MaintenanceLogs({
   const info = await infoPromise;
 
   return (
-    <div className="space-y-5">
+    <div className="maintenance-logs">
       <SectionBlock
         title="Recent ranking rebuilds"
       >
@@ -109,7 +110,7 @@ async function MaintenanceLogs({
             info.recentRankingRebuilds.map((entry) => (
               <div
                 key={entry.id}
-                className="rounded-[1.2rem] border border-line bg-surface px-4 py-4"
+                className="maintenance-log-row"
               >
                 <div className="flex flex-wrap items-center gap-2">
                   <StatusBadge tone="accent">#{entry.id}</StatusBadge>
@@ -142,7 +143,7 @@ async function MaintenanceLogs({
             info.recentDashboardCacheActions.map((entry) => (
               <div
                 key={entry.id}
-                className="rounded-[1.2rem] border border-line bg-surface px-4 py-4"
+                className="maintenance-log-row"
               >
                 <div className="flex flex-wrap items-center gap-2">
                   <StatusBadge tone="accent">#{entry.id}</StatusBadge>

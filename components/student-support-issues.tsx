@@ -1,169 +1,70 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { LoaderCircle } from "lucide-react";
-import { formatDateTimeLabel } from "@/lib/format-date";
 import { StatusBadge } from "@/components/status-badge";
+import { SupportStatusBadge, SupportThreadDialog } from "@/components/support-thread-dialog";
+import { formatDateTimeLabel } from "@/lib/format-date";
+import { supportTypeLabels } from "@/lib/support-types";
 import type { StudentSupportIssueRow } from "@/lib/queries/support";
-
-const issueTypeLabels = {
-  wrong_data: "Wrong data",
-  missing_record: "Missing record",
-  link_problem: "Link problem",
-  account_issue: "Account issue",
-  other: "Other"
-} as const;
-
-function getStatusTone(status: string) {
-  if (status === "resolved") return "success" as const;
-  if (status === "in_progress") return "warning" as const;
-  if (status === "dismissed") return "danger" as const;
-  return "accent" as const;
-}
 
 export function StudentSupportIssues() {
   const [issues, setIssues] = useState<StudentSupportIssueRow[]>([]);
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(5);
-  const [totalCount, setTotalCount] = useState(0);
+  const [total, setTotal] = useState(0);
+  const [revision, setRevision] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const loadIssues = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-
-    try {
-      const searchParams = new URLSearchParams({
-        page: String(page),
-        pageSize: String(pageSize)
-      });
-      const response = await fetch(`/api/support/issues?${searchParams.toString()}`, {
-        cache: "no-store"
-      });
-      const payload = (await response.json().catch(() => null)) as
-        | { rows?: StudentSupportIssueRow[]; totalCount?: number; message?: string }
-        | null;
-
-      if (!response.ok) {
-        throw new Error(payload?.message ?? "Unable to load support issues.");
-      }
-
-      setIssues(payload?.rows ?? []);
-      setTotalCount(payload?.totalCount ?? 0);
-    } catch (fetchError) {
-      setError(fetchError instanceof Error ? fetchError.message : "Unable to load support issues.");
-    } finally {
-      setLoading(false);
-    }
-  }, [page, pageSize]);
+  const [error, setError] = useState("");
+  const pageSize = 10;
 
   useEffect(() => {
-    void loadIssues();
-  }, [loadIssues]);
-
-  useEffect(() => {
-    const handleRefresh = (event: Event) => {
-      const detail = (event as CustomEvent<{ resetToFirstPage?: boolean }>).detail;
-      if (detail?.resetToFirstPage) {
-        setPage(1);
-      } else {
-        void loadIssues();
-      }
-    };
-
-    window.addEventListener("student-support-issues:refresh", handleRefresh);
+    const refresh = () => { setPage(1); setRevision((value) => value + 1); };
+    window.addEventListener("student-support-issues:refresh", refresh);
+    const refreshConversation = () => setRevision((value) => value + 1);
+    window.addEventListener("support:updated", refreshConversation);
     return () => {
-      window.removeEventListener("student-support-issues:refresh", handleRefresh);
+      window.removeEventListener("student-support-issues:refresh", refresh);
+      window.removeEventListener("support:updated", refreshConversation);
     };
-  }, [loadIssues]);
+  }, []);
 
-  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+  useEffect(() => {
+    const controller = new AbortController();
+    setError("");
+    fetch(`/api/support/issues?page=${page}&pageSize=${pageSize}`, { cache: "no-store", signal: controller.signal })
+      .then(async (response) => {
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message ?? "Unable to load tickets.");
+        if (!controller.signal.aborted) { setIssues(data.rows ?? []); setTotal(data.totalCount ?? 0); }
+      })
+      .catch((err: unknown) => {
+        if (!controller.signal.aborted) setError(err instanceof Error ? err.message : "Unable to load tickets.");
+      })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [page, revision]);
 
-  if (loading) {
-    return (
-      <div className="flex items-center gap-2 text-sm text-slate">
-        <LoaderCircle className="h-4 w-4 animate-spin" />
-        <span>Loading issues...</span>
-      </div>
-    );
-  }
-
-  if (error) {
-    return <p className="text-sm text-danger">{error}</p>;
-  }
-
-  return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="text-xs text-slate">
-          Page {page} of {totalPages}
+  if (loading) return <p role="status" className="support-thread-loading"><LoaderCircle size={16} className="animate-spin" /> Loading tickets…</p>;
+  if (error) return <div><p role="alert" className="support-error">{error}</p><button className="support-thread-trigger" onClick={() => setRevision((value) => value + 1)}>Retry</button></div>;
+  return <div className="support-ticket-list">
+    {issues.length ? issues.map((issue) => <article key={issue.id} className="support-ticket-card">
+      <div className="support-ticket-top">
+        <div className="support-ticket-heading">
+          <p className="support-ticket-id">Ticket #{issue.id} · {formatDateTimeLabel(issue.created_at)}</p>
+          <h3>{issue.title}</h3>
         </div>
-        <label className="flex items-center gap-2 text-xs text-slate">
-          <span>Rows</span>
-          <select
-            value={pageSize}
-            onChange={(event) => {
-              setPageSize(Number(event.target.value));
-              setPage(1);
-            }}
-            className="rounded-lg border border-line bg-surface px-2 py-1.5 text-xs text-ink"
-          >
-            {[5, 10, 20].map((size) => (
-              <option key={size} value={size}>
-                {size}
-              </option>
-            ))}
-          </select>
-        </label>
+        <SupportThreadDialog issueId={issue.id} audience="student" />
       </div>
-      {issues.length > 0 ? (
-        issues.map((issue) => (
-          <div
-            key={issue.id}
-            className="rounded-[1.2rem] border border-line bg-surface px-4 py-4"
-          >
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <div className="text-sm font-semibold text-ink">{issue.title}</div>
-                <div className="mt-1 flex flex-wrap gap-2">
-                  <StatusBadge tone={getStatusTone(issue.status)}>
-                    {issue.status.replaceAll("_", " ")}
-                  </StatusBadge>
-                  <StatusBadge tone="info">{issueTypeLabels[issue.issue_type]}</StatusBadge>
-                </div>
-              </div>
-              <div className="text-xs text-slate">{formatDateTimeLabel(issue.created_at)}</div>
-            </div>
-            <p className="mt-3 text-sm leading-7 text-slate">{issue.description}</p>
-            {issue.admin_notes ? (
-              <div className="surface-2 mt-3 rounded-[1rem] border border-line px-3 py-3 text-sm text-slate">
-                <span className="font-semibold text-ink">Admin note:</span> {issue.admin_notes}
-              </div>
-            ) : null}
-          </div>
-        ))
-      ) : (
-        <p className="text-sm text-slate">No active issues right now.</p>
-      )}
-      <div className="flex items-center justify-end gap-2">
-        <button
-          type="button"
-          onClick={() => setPage((current) => Math.max(1, current - 1))}
-          disabled={page <= 1 || loading}
-          className="rounded-lg border border-line bg-surface px-3 py-2 text-xs font-medium text-ink disabled:opacity-50"
-        >
-          Previous
-        </button>
-        <button
-          type="button"
-          onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
-          disabled={page >= totalPages || loading}
-          className="rounded-lg border border-line bg-surface px-3 py-2 text-xs font-medium text-ink disabled:opacity-50"
-        >
-          Next
-        </button>
+      <div className="support-ticket-badges">
+        <SupportStatusBadge status={issue.status} />
+        <StatusBadge tone="info">{supportTypeLabels[issue.issue_type]}</StatusBadge>
+        {issue.last_reply_role === "admin" ? <span className="support-assignee">Last reply from support</span> : null}
       </div>
-    </div>
-  );
+    </article>) : <p className="support-empty">You haven’t submitted any tickets yet.</p>}
+    {total > pageSize ? <div className="support-pagination">
+      <span>Page {page} of {Math.ceil(total / pageSize)}</span>
+      <button className="support-thread-trigger" disabled={page <= 1} onClick={() => { setLoading(true); setPage(page - 1); }}>Previous</button>
+      <button className="support-thread-trigger" disabled={page * pageSize >= total} onClick={() => { setLoading(true); setPage(page + 1); }}>Next</button>
+    </div> : null}
+  </div>;
 }

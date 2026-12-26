@@ -30,7 +30,7 @@ function formatMetricValue(value: string | null, suffix = "") {
 }
 
 function formatRankValue(rank: number | null) {
-  return rank ? `#${rank}` : "--";
+  return rank ? String(rank) : "--";
 }
 
 function formatBatchLabel(passingYear: number) {
@@ -68,11 +68,11 @@ export default async function AdminBranchAnalyticsPage({ searchParams }: PagePro
   const batchSummary = buildBatchSummary(analytics.batch_leaderboard);
 
   return (
-    <div className="space-y-5 lg:space-y-6">
-      <SectionBlock
-        title="Branch analytics"
-        description="Compare branch performance across average CGPA, average percentage, and no-back rate, then drill into batch-wise outcomes for the selected branch."
-      >
+    <div className="admin-branches-page">
+      <header className="admin-overview-header"><h1>Branches</h1></header>
+      <details className="branch-filter-panel" open>
+        <summary>Filters</summary>
+        <div className="branch-filter-body">
         <div className="flex flex-wrap gap-2">
           <StatusBadge tone={isBranchScoped ? "warning" : "accent"}>
             {isBranchScoped ? "Branch-scoped view" : "Cross-branch comparison"}
@@ -163,7 +163,8 @@ export default async function AdminBranchAnalyticsPage({ searchParams }: PagePro
             <button className="rounded-xl bg-ink px-4 py-3 text-sm font-semibold text-white">Apply filters</button>
           </div>
         </form>
-      </SectionBlock>
+        </div>
+      </details>
 
       {analytics.empty_state ? (
         <SectionBlock title="No analytics data">
@@ -174,7 +175,6 @@ export default async function AdminBranchAnalyticsPage({ searchParams }: PagePro
       {!analytics.empty_state && !isBranchScoped ? (
         <SectionBlock
           title="Branch leaderboard"
-          description="Each branch is ranked independently across the three branch-level metrics."
         >
           <div className="space-y-3">
             {analytics.leaderboard.map((row) => (
@@ -192,7 +192,6 @@ export default async function AdminBranchAnalyticsPage({ searchParams }: PagePro
         <>
           <SectionBlock
             title={isBranchScoped ? "Your branch snapshot" : "Selected branch overview"}
-            description="The selected branch summary and its peer-ranking positions for the current comparison set."
           >
             <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.1fr)_minmax(320px,0.9fr)]">
               <div className="grid grid-cols-2 gap-3 xl:grid-cols-3">
@@ -226,7 +225,6 @@ export default async function AdminBranchAnalyticsPage({ searchParams }: PagePro
 
           <SectionBlock
             title="Batch leaderboard"
-            description="Batches inside the selected branch ranked with the same academic metrics."
           >
             <div className="space-y-3">
               {analytics.batch_leaderboard.length > 0 ? (
@@ -336,7 +334,7 @@ function FilterSelect({
 
 function MetricTile({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-[1rem] border border-line bg-surface px-4 py-4">
+    <div className="branch-metric-tile">
       <div className="text-[10px] uppercase tracking-[0.12em] text-mist sm:text-[11px] sm:tracking-[0.16em]">
         {label}
       </div>
@@ -355,7 +353,7 @@ function RankTile({
   value: string;
 }) {
   return (
-    <div className="surface-2 rounded-[1.2rem] border border-line px-4 py-4 shadow-soft">
+    <div className="branch-rank-tile">
       <div className="text-[11px] uppercase tracking-[0.15em] text-mist">{label}</div>
       <div className="mt-2 flex items-end justify-between gap-4">
         <div className="text-[2rem] font-semibold tracking-[-0.08em] text-ink">{formatRankValue(rank)}</div>
@@ -378,7 +376,7 @@ function BranchLeaderboardCard({
   return (
     <div
       className={[
-        "rounded-[1.35rem] border px-4 py-4 shadow-soft transition",
+        "branch-leaderboard-card",
         selected ? "border-accent/30 bg-accent-soft/35" : "border-line bg-surface"
       ].join(" ")}
     >
@@ -408,7 +406,7 @@ function BranchLeaderboardCard({
 
 function BatchLeaderboardCard({ row }: { row: BranchAnalyticsBatchLeaderboardRow }) {
   return (
-    <div className="rounded-[1.35rem] border border-line bg-surface px-4 py-4 shadow-soft">
+    <div className="branch-leaderboard-card">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="text-base font-semibold text-ink">{formatBatchLabel(row.passing_year)}</div>

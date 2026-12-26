@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import * as Tabs from "@radix-ui/react-tabs";
-import { SectionBlock } from "@/components/section-block";
+import { useMemo } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Award, BarChart3, GraduationCap, TrendingUp } from "lucide-react";
 import { StatusBadge } from "@/components/status-badge";
 import type { RankingMetricKey, RankingScope, RankingScopeKey, RankingsPayload } from "@/lib/queries/rankings";
 
@@ -14,64 +13,44 @@ function isScopeKey(value: string | null): value is RankingScopeKey {
 }
 
 function RankCard({
-  label,
-  scoreLabel,
-  score,
-  rank,
-  totalStudents,
-  percentileLabel
+  label, score, rank, totalStudents, percentileLabel, metricKey
 }: {
   label: string;
-  scoreLabel: string;
   score: string | null;
   rank: number | null;
   totalStudents: number;
   percentileLabel: string;
+  metricKey: RankingMetricKey;
 }) {
+  const Icon = metricKey === "percentage" ? BarChart3 : metricKey === "cgpa" ? Award : TrendingUp;
   return (
-    <div className="surface-2 relative overflow-hidden rounded-[1.6rem] border border-line px-4 py-5 shadow-[0_22px_55px_-38px_rgba(16,32,49,0.42)]">
-      <div className="relative text-[11px] uppercase tracking-[0.18em] text-mist">{label}</div>
-      <div className="mt-3 flex items-end justify-between gap-4">
-        <div>
-          <div className="text-[2.4rem] font-semibold tracking-[-0.08em] text-ink">{rank ? `#${rank}` : "--"}</div>
-        </div>
-        <div className="text-right">
-          <div className="text-[11px] uppercase tracking-[0.16em] text-mist">{scoreLabel}</div>
-          <div className="mt-1 text-lg font-semibold text-ink">{score ?? "--"}</div>
-        </div>
+    <article className={`ranking-card ranking-card-${metricKey}`}>
+      <div className="ranking-card-header">
+        <span className="ranking-icon"><Icon size={19} aria-hidden="true" /></span>
+        <h3>{label}</h3>
       </div>
-      <div className="mt-3">
-        <StatusBadge tone="accent">{percentileLabel}</StatusBadge>
+      <div className="ranking-position">{rank !== null ? `#${rank}` : "--"}</div>
+      <div className="ranking-card-meta">
+        <span>Score <strong>{score ?? "--"}</strong></span>
+        <span>{rank !== null ? `of ${totalStudents}` : "Unranked"}</span>
       </div>
-    </div>
+      <div className="ranking-percentile"><StatusBadge tone="accent">{percentileLabel}</StatusBadge></div>
+    </article>
   );
 }
 
-function SemesterRankRow({
-  label,
-  score,
-  rank,
-  percentileLabel
-}: {
+function SemesterRankRow({ label, score, rank, percentileLabel }: {
   label: string;
   score: string | null;
   rank: number | null;
   percentileLabel: string;
 }) {
   return (
-    <div className="surface-2 relative flex items-center justify-between gap-4 rounded-[1.35rem] border border-line px-5 py-4 shadow-soft">
-      <div className="flex items-center gap-4">
-        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-accent/5 text-lg font-bold text-accent">
-          {rank ? `#${rank}` : "--"}
-        </div>
-        <div>
-          <div className="text-sm font-bold text-ink">{label}</div>
-          <div className="mt-0.5 text-xs text-slate">
-            {score ? `SGPA ${score}` : "SGPA unavailable"}
-          </div>
-        </div>
-      </div>
-      <StatusBadge tone="warning">{percentileLabel}</StatusBadge>
+    <div className="ranking-semester-row">
+      <span className="ranking-semester-rank">{rank !== null ? `#${rank}` : "--"}</span>
+      <span className="ranking-semester-label">{label}</span>
+      <span className="ranking-semester-score">SGPA <strong>{score ?? "--"}</strong></span>
+      <StatusBadge tone="accent">{percentileLabel}</StatusBadge>
     </div>
   );
 }
@@ -81,20 +60,13 @@ export function LeaderboardTabs({
 }: {
   rankings: RankingsPayload;
 }) {
-  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [isPending, startScopeTransition] = useTransition();
-  const [optimisticScopeKey, setOptimisticScopeKey] = useState<RankingScopeKey | null>(null);
   const rawScope = searchParams.get("scope");
   const scopeKey: RankingScopeKey = isScopeKey(rawScope) ? rawScope : DEFAULT_SCOPE;
-  const displayedScopeKey = optimisticScopeKey ?? scopeKey;
+  const displayedScopeKey = scopeKey;
   const currentScope = rankings.scopes[displayedScopeKey];
   const metricOrder: RankingMetricKey[] = ["percentage", "cgpa", "latest"];
-
-  useEffect(() => {
-    setOptimisticScopeKey(null);
-  }, [scopeKey]);
 
   const updateSearchParam = useMemo(
     () => (value: string) => {
@@ -109,76 +81,59 @@ export function LeaderboardTabs({
       const nextQuery = nextParams.toString();
       const nextUrl = nextQuery ? `${pathname}?${nextQuery}` : pathname;
 
-      startScopeTransition(() => {
-        router.replace(nextUrl, { scroll: false });
-      });
+      // Both scopes are already present. Next.js integrates native history
+      // updates with useSearchParams without requesting a new server render.
+      window.history.replaceState(null, "", nextUrl);
     },
-    [pathname, router, searchParams, startScopeTransition]
+    [pathname, searchParams]
   );
 
   return (
-    <div className="space-y-5">
-      <SectionBlock
-        title="My ranks"
-      >
-
-        <Tabs.Root
-          value={displayedScopeKey}
-          onValueChange={(value) => {
-            if (!isScopeKey(value)) return;
-            setOptimisticScopeKey(value);
-            updateSearchParam(value);
-          }}
-          className="space-y-5"
-        >
-          <Tabs.List
-            className={`surface-3 shadow-soft grid grid-cols-2 gap-2 rounded-[1.5rem] border border-line p-1 transition xl:max-w-md ${
-              isPending ? "opacity-80" : ""
-            }`}
-          >
-            <Tabs.Trigger
-              value="branch"
-              disabled={isPending}
-              className="rounded-[1.1rem] px-3 py-2.5 text-xs font-semibold tracking-[0.14em] text-slate data-[state=active]:bg-ink data-[state=active]:text-white"
+    <div className="student-rankings">
+      <header className="ranking-page-header">
+        <h1>Rankings</h1>
+        <div className="ranking-scope-tabs" role="group" aria-label="Ranking scope">
+          {(["branch", "batch"] as const).map((scope) => (
+            <button
+              key={scope}
+              type="button"
+              aria-pressed={displayedScopeKey === scope}
+              onClick={() => {
+                if (scope === displayedScopeKey) return;
+                updateSearchParam(scope);
+              }}
             >
-              Branch Wise
-            </Tabs.Trigger>
-            <Tabs.Trigger
-              value="batch"
-              disabled={isPending}
-              className="rounded-[1.1rem] px-3 py-2.5 text-xs font-semibold tracking-[0.14em] text-slate data-[state=active]:bg-ink data-[state=active]:text-white"
-            >
-              Batch Wise
-            </Tabs.Trigger>
-          </Tabs.List>
-
-
-          <div className={`grid grid-cols-1 gap-4 transition lg:grid-cols-3 ${isPending ? "opacity-80" : ""}`}>
-            {metricOrder.map((metricKey) => {
-              const metric = currentScope.metrics[metricKey];
-              return (
-                <RankCard
-                  key={metric.key}
-                  label={metric.label}
-                  scoreLabel={metric.score_label}
-                  score={metric.self_score}
-                  rank={metric.self_rank}
-                  totalStudents={metric.total_students}
-                  percentileLabel={metric.percentile_label}
-                />
-              );
-            })}
-          </div>
-        </Tabs.Root>
-      </SectionBlock>
-
-      <SectionBlock
-        title="Semester ranks"
-        description="A semester-by-semester view of your standing."
-      >
-        <div className={`space-y-3 transition ${isPending ? "opacity-80" : ""}`}>
-          {currentScope.semester_metrics.length > 0 ? (
-            currentScope.semester_metrics.map((semester) => (
+              {scope === "branch" ? "Branch" : "Batch"}
+            </button>
+          ))}
+        </div>
+      </header>
+      <div className="ranking-scope-summary">
+        <GraduationCap size={19} aria-hidden="true" />
+        <span>{currentScope.summary_label || currentScope.label}</span>
+        <span className="ranking-student-count">{currentScope.total_students} students</span>
+      </div>
+      <section aria-label="My ranks" className="ranking-cards">
+        {metricOrder.map((metricKey) => {
+          const metric = currentScope.metrics[metricKey];
+          return (
+            <RankCard
+              key={metric.key}
+              metricKey={metric.key}
+              label={metric.label}
+              score={metric.self_score}
+              rank={metric.self_rank}
+              totalStudents={metric.total_students}
+              percentileLabel={metric.percentile_label}
+            />
+          );
+        })}
+      </section>
+      <section className="ranking-semesters">
+        <h2>Semester ranks</h2>
+        {currentScope.semester_metrics.length > 0 ? (
+          <div className="ranking-semester-list">
+            {currentScope.semester_metrics.map((semester) => (
               <SemesterRankRow
                 key={semester.semester_no}
                 label={semester.label}
@@ -186,14 +141,12 @@ export function LeaderboardTabs({
                 rank={semester.self_rank}
                 percentileLabel={semester.percentile_label}
               />
-            ))
-          ) : (
-            <div className="rounded-[1.25rem] border border-dashed border-line bg-surface px-4 py-6 text-sm text-slate">
-              Semester-wise ranks are not available for this scope yet.
-            </div>
-          )}
-        </div>
-      </SectionBlock>
+            ))}
+          </div>
+        ) : (
+          <p className="ranking-empty">No semester ranks available for this scope.</p>
+        )}
+      </section>
     </div>
   );
 }
