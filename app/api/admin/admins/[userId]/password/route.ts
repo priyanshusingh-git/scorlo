@@ -2,6 +2,7 @@ import { z } from "zod";
 import { jsonNoStore } from "@/lib/api-response";
 import { updateStaffPassword } from "@/lib/admin/mutations";
 import { getCurrentAdminSessionUser, isMainAdminUser } from "@/lib/auth/admin";
+import { rateLimit } from "@/lib/rate-limiter";
 
 const bodySchema = z.object({
   password: z
@@ -28,6 +29,18 @@ export async function PATCH(request: Request, context: { params: Promise<{ userI
     return jsonNoStore(
       { error: "forbidden", message: "Only the main admin can change staff passwords." },
       { status: 403 }
+    );
+  }
+
+  const limit = await rateLimit(String(admin.id), {
+    scope: "admin_staff_password_update",
+    limit: 10,
+    windowMs: 15 * 60 * 1000
+  });
+  if (!limit.success) {
+    return jsonNoStore(
+      { error: "too_many_requests", message: "Too many password change attempts. Please wait and try again." },
+      { status: 429 }
     );
   }
 

@@ -32,8 +32,9 @@ export async function POST(request: Request, context: { params: Promise<{ studen
     await attachStudentToAppUser(admin.id, id, body);
     return jsonNoStore({ ok: true, message: "Student attached to app user." });
   } catch (error) {
+    console.error("[api/admin/students/[studentId]/link] attach failed", error);
     return jsonNoStore(
-      { error: "student_attach_failed", message: error instanceof Error ? error.message : "Unable to attach student." },
+      { error: "student_attach_failed", message: "Unable to attach student." },
       { status: 400 }
     );
   }
@@ -54,8 +55,9 @@ export async function DELETE(_: Request, context: { params: Promise<{ studentId:
     await detachStudentFromAppUser(admin.id, id);
     return jsonNoStore({ ok: true, message: "Student detached from app user." });
   } catch (error) {
+    console.error("[api/admin/students/[studentId]/link] detach failed", error);
     return jsonNoStore(
-      { error: "student_detach_failed", message: error instanceof Error ? error.message : "Unable to detach student." },
+      { error: "student_detach_failed", message: "Unable to detach student." },
       { status: 400 }
     );
   }

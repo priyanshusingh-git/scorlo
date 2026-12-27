@@ -37,10 +37,11 @@ export async function PATCH(request: Request) {
       relinkSummary: result.relinkSummary
     });
   } catch (error) {
+    console.error("[api/admin/runtime-controls] update failed", error);
     return jsonNoStore(
       {
         error: "runtime_controls_update_failed",
-        message: error instanceof Error ? error.message : "Unable to update app controls."
+        message: "Unable to update app controls."
       },
       { status: 400 }
     );

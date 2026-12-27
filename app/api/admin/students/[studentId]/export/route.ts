@@ -1,5 +1,6 @@
 import { jsonNoStore } from "@/lib/api-response";
 import { getCurrentAdminSessionUser } from "@/lib/auth/admin";
+import { rateLimit } from "@/lib/rate-limiter";
 import {
   adminStudentSingleExportRequestSchema,
   normalizeAdminStudentExportColumns,
@@ -33,6 +34,18 @@ export async function POST(
     return jsonNoStore(
       { error: "unauthorized", message: "Admin session required." },
       { status: 401 }
+    );
+  }
+
+  const limit = await rateLimit(String(admin.id), {
+    scope: "admin_student_single_export",
+    limit: 20,
+    windowMs: 60 * 1000
+  });
+  if (!limit.success) {
+    return jsonNoStore(
+      { error: "too_many_requests", message: "Too many export requests. Please wait a minute before trying again." },
+      { status: 429 }
     );
   }
 
@@ -84,11 +97,11 @@ export async function POST(
       })
     });
   } catch (error) {
+    console.error("[api/admin/students/[studentId]/export] failed", error);
     return jsonNoStore(
       {
         error: "student_export_failed",
-        message:
-          error instanceof Error ? error.message : "Unable to generate the student export."
+        message: "Unable to generate the student export."
       },
       { status: 400 }
     );

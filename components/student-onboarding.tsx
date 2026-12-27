@@ -14,8 +14,8 @@ export function StudentOnboarding({ children }: { children?: ReactNode }) {
   const { link } = useStudentShell();
   const router = useRouter();
   const pathname = usePathname();
-  const pending = link?.status === "pending_data";
-  const rejected = link?.status === "rejected";
+  const pending = link?.status === "pending_data" || Boolean(link?.locked);
+  const rejected = link?.status === "rejected" && !link?.locked;
 
   if (pathname === "/support" && children) {
     return (
@@ -45,11 +45,17 @@ export function StudentOnboarding({ children }: { children?: ReactNode }) {
           <>
             <div className="onboarding-heading">
               <span className="onboarding-symbol"><Clock3 size={24} aria-hidden="true" /></span>
-              <h1 id="onboarding-title">Verification pending</h1>
-              <p>Your academic record is waiting for review. Check again once it has been approved.</p>
+              <h1 id="onboarding-title">{link?.locked ? "Admin verification required" : "Verification pending"}</h1>
+              <p>{link?.locked
+                ? "Your linking request is locked and waiting for admin review. You can contact support if you need help."
+                : "Your academic record is waiting for review. Check again once it has been approved."}</p>
             </div>
             {link?.roll_no ? <p className="onboarding-pending-roll">Roll number <strong>{link.roll_no}</strong></p> : null}
-            <button className="onboarding-submit" type="button" onClick={() => router.refresh()}>
+            <Link href="/support" className="onboarding-submit" style={{ textDecoration: "none" }}>
+              <LifeBuoy size={17} aria-hidden="true" /> Contact support
+            </Link>
+            <button className="onboarding-submit" type="button" onClick={() => router.refresh()}
+              style={{ marginTop: 10, background: "transparent", color: "inherit", border: "1px solid currentColor", opacity: 0.85 }}>
               <RefreshCw size={17} aria-hidden="true" /> Check again
             </button>
           </>

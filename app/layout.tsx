@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import { Suspense } from "react";
 import { PerformanceReporter } from "@/components/performance-reporter";
 import { NavigationLoader } from "@/components/navigation-loader";
@@ -43,11 +44,14 @@ export const viewport: Viewport = {
   themeColor: "#f2ede5"
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
+
   return (
     <html lang="en" suppressHydrationWarning>
       <body className={instrumentSerif.variable}>
         <script
+          nonce={nonce}
           dangerouslySetInnerHTML={{
             __html: `
               (function () {

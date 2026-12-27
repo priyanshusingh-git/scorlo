@@ -37,8 +37,9 @@ export async function PATCH(request: Request, context: { params: Promise<{ userI
     await updateStaffProfile(admin.id, getUserId(userId), body);
     return jsonNoStore({ ok: true, message: "Staff profile updated." });
   } catch (error) {
+    console.error("[api/admin/admins/[userId]] update failed", error);
     return jsonNoStore(
-      { error: "staff_update_failed", message: error instanceof Error ? error.message : "Unable to update staff profile." },
+      { error: "staff_update_failed", message: "Unable to update staff profile." },
       { status: 400 }
     );
   }

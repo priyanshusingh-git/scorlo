@@ -1,6 +1,7 @@
 import { jsonNoStore } from "@/lib/api-response";
 import { getCurrentAdminSessionUser, isMainAdminUser } from "@/lib/auth/admin";
 import { rebuildStudentDashboardCaches } from "@/lib/admin/mutations";
+import { rateLimit } from "@/lib/rate-limiter";
 
 export async function POST() {
   const admin = await getCurrentAdminSessionUser();
@@ -17,6 +18,18 @@ export async function POST() {
     );
   }
 
+  const limit = await rateLimit(String(admin.id), {
+    scope: "admin_maintenance_dashboard_cache_rebuild",
+    limit: 5,
+    windowMs: 15 * 60 * 1000
+  });
+  if (!limit.success) {
+    return jsonNoStore(
+      { error: "too_many_requests", message: "Too many cache rebuild requests. Please wait before trying again." },
+      { status: 429 }
+    );
+  }
+
   try {
     const result = await rebuildStudentDashboardCaches(admin.id);
     return jsonNoStore({
@@ -25,13 +38,13 @@ export async function POST() {
       result
     });
   } catch (error) {
+    console.error("[api/admin/maintenance/dashboard-cache/rebuild] failed", error);
     return jsonNoStore(
       {
         error: "dashboard_cache_rebuild_failed",
-        message:
-          error instanceof Error ? error.message : "Unable to rebuild the dashboard cache."
+        message: "Unable to rebuild the dashboard cache."
       },
-      { status: 400 }
+      { status: 500 }
     );
   }
 }

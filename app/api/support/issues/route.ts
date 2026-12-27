@@ -99,12 +99,13 @@ export async function POST(request: Request) {
       );
     }
 
+    console.error("[api/support/issues] create failed", error);
     return jsonNoStore(
       {
         error: "issue_create_failed",
-        message: error instanceof Error ? error.message : "Unable to submit the issue."
+        message: "Unable to submit the issue."
       },
-      { status: 400 }
+      { status: 500 }
     );
   }
 }

@@ -24,22 +24,22 @@ function toneStyles(tone: ToastTone) {
   switch (tone) {
     case "success":
       return {
-        shell: "border-success/20 bg-success-soft/95 text-success",
+        shell: "border-[rgba(31,143,95,0.28)] bg-success-soft text-success",
         icon: <CheckCircle2 className="h-4 w-4" />
       };
     case "error":
       return {
-        shell: "border-danger/20 bg-danger-soft/95 text-danger",
+        shell: "border-[rgba(179,79,57,0.28)] bg-danger-soft text-danger",
         icon: <AlertCircle className="h-4 w-4" />
       };
     case "warning":
       return {
-        shell: "border-warning/20 bg-warning-soft/95 text-warning",
+        shell: "border-[rgba(181,117,41,0.28)] bg-warning-soft text-warning",
         icon: <TriangleAlert className="h-4 w-4" />
       };
     default:
       return {
-        shell: "border-info/20 bg-info-soft/95 text-info",
+        shell: "border-[rgba(37,99,235,0.24)] bg-info-soft text-info",
         icon: <Info className="h-4 w-4" />
       };
   }
@@ -106,7 +106,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       <div
         ref={regionRef}
         popover="manual"
-        className="pointer-events-none fixed inset-x-4 bottom-4 top-auto z-[120] m-0 flex flex-col gap-3 border-0 bg-transparent p-0 sm:left-auto sm:right-6 sm:w-[360px]"
+        className="pointer-events-none fixed inset-x-4 bottom-4 top-auto z-[120] m-0 flex flex-col gap-3 overflow-visible border-0 bg-transparent p-0 sm:left-auto sm:right-6 sm:w-[360px]"
       >
         {toasts.map((toast) => {
           const styles = toneStyles(toast.tone);

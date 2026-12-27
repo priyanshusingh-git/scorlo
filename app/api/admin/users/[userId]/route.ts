@@ -47,8 +47,9 @@ export async function PATCH(request: Request, context: { params: Promise<{ userI
 
     throw new Error("No supported user update was provided.");
   } catch (error) {
+    console.error("[api/admin/users/[userId]] update failed", error);
     return jsonNoStore(
-      { error: "user_update_failed", message: error instanceof Error ? error.message : "Unable to update user." },
+      { error: "user_update_failed", message: "Unable to update user." },
       { status: 400 }
     );
   }
@@ -69,8 +70,9 @@ export async function DELETE(_: Request, context: { params: Promise<{ userId: st
     await deleteUserAccount(admin.id, id);
     return jsonNoStore({ ok: true, message: "User deleted." });
   } catch (error) {
+    console.error("[api/admin/users/[userId]] delete failed", error);
     return jsonNoStore(
-      { error: "user_delete_failed", message: error instanceof Error ? error.message : "Unable to delete user." },
+      { error: "user_delete_failed", message: "Unable to delete user." },
       { status: 400 }
     );
   }

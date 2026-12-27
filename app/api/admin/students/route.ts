@@ -31,8 +31,9 @@ export async function GET(request: Request) {
     });
     return jsonNoStore({ ok: true, ...result });
   } catch (error) {
+    console.error("[api/admin/students] fetch failed", error);
     return jsonNoStore(
-      { error: "students_fetch_failed", message: error instanceof Error ? error.message : "Unable to fetch students." },
+      { error: "students_fetch_failed", message: "Unable to fetch students." },
       { status: 400 }
     );
   }

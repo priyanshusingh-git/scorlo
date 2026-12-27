@@ -23,6 +23,7 @@ import {
   rebuildDashboardCachesForPassingYear,
   rebuildDashboardCachesForLinkedStudents
 } from "@/lib/queries/dashboard";
+import { MAX_FAILED_LINK_ATTEMPTS } from "@/lib/queries/student-link";
 
 function toAuditJson(value: unknown) {
   return JSON.parse(
@@ -996,6 +997,10 @@ export async function updateDataRequestRecord(
           updatedAt: new Date()
         }
       });
+
+      await tx.studentLinkAttempt.deleteMany({
+        where: { appUserId: existing.appUserId }
+      });
     }
 
     await logAdminAudit(tx, {
@@ -1038,17 +1043,69 @@ export async function deleteDataRequestRecord(adminUserId: number, requestId: nu
       throw new Error("Data request not found.");
     }
 
+    const [previousLink, previousAttempt] = await Promise.all([
+      tx.studentLink.findUnique({
+        where: { appUserId: existing.appUserId }
+      }),
+      tx.studentLinkAttempt.findUnique({
+        where: { appUserId: existing.appUserId }
+      })
+    ]);
+
+    const now = new Date();
+
     await tx.dataRequest.delete({
       where: { id: existing.id }
     });
+
+    // Clear roll_no and dob if the user is not already linked
+    let clearedUnlinkedRecord = false;
+    if (previousLink && previousLink.status !== "linked") {
+      await tx.studentLink.delete({
+        where: { id: previousLink.id }
+      });
+      clearedUnlinkedRecord = true;
+    }
+
+    // Unlock and give the user exactly one more attempt (keep history in audit logs)
+    const oneMoreAttemptCount = Math.max(0, MAX_FAILED_LINK_ATTEMPTS - 1);
+    const updatedAttempt =
+      previousLink?.status === "linked"
+        ? previousAttempt
+        : await tx.studentLinkAttempt.upsert({
+            where: { appUserId: existing.appUserId },
+            create: {
+              appUserId: existing.appUserId,
+              failedAttempts: oneMoreAttemptCount,
+              lockedAt: null,
+              lastAttemptAt: now,
+              lastRollNo: null,
+              updatedAt: now
+            },
+            update: {
+              failedAttempts: oneMoreAttemptCount,
+              lockedAt: null,
+              lastRollNo: null,
+              updatedAt: now
+            }
+          });
 
     await logAdminAudit(tx, {
       adminUserId,
       actionKey: "data_requests.delete",
       targetTable: "data_requests",
       targetId: requestId,
-      beforeJson: existing,
-      afterJson: null
+      beforeJson: {
+        request: existing,
+        previous_link: previousLink,
+        previous_attempt: previousAttempt
+      },
+      afterJson: {
+        deleted_request_id: Number(existing.id),
+        cleared_unlinked_record: clearedUnlinkedRecord,
+        attempts_left: previousLink?.status === "linked" ? null : 1,
+        updated_attempt: updatedAttempt
+      }
     });
   });
 }

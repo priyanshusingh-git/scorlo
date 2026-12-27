@@ -2,6 +2,7 @@ import { jsonNoStore } from "@/lib/api-response";
 import { getFirebaseAdminAuth } from "@/lib/firebase/admin";
 import { getCurrentAdminSessionUser, isMainAdminUser } from "@/lib/auth/admin";
 import { prisma } from "@/lib/prisma";
+import { rateLimit } from "@/lib/rate-limiter";
 
 export async function POST() {
   try {
@@ -13,6 +14,18 @@ export async function POST() {
       return jsonNoStore(
         { error: "forbidden", message: "Only the main admin can access maintenance." },
         { status: 403 }
+      );
+    }
+
+    const limit = await rateLimit(String(admin.id), {
+      scope: "admin_maintenance_auth_cleanup",
+      limit: 3,
+      windowMs: 15 * 60 * 1000
+    });
+    if (!limit.success) {
+      return jsonNoStore(
+        { error: "too_many_requests", message: "Too many cleanup requests. Please wait before trying again." },
+        { status: 429 }
       );
     }
 

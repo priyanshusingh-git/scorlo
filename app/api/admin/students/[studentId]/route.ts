@@ -25,8 +25,9 @@ export async function DELETE(_: Request, context: { params: Promise<{ studentId:
     await deleteStudentRecord(admin.id, id);
     return jsonNoStore({ ok: true, message: "Student academic record deleted." });
   } catch (error) {
+    console.error("[api/admin/students/[studentId]] delete failed", error);
     return jsonNoStore(
-      { error: "student_delete_failed", message: error instanceof Error ? error.message : "Unable to delete student." },
+      { error: "student_delete_failed", message: "Unable to delete student." },
       { status: 400 }
     );
   }

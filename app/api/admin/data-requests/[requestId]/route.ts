@@ -35,8 +35,9 @@ export async function PATCH(request: Request, context: { params: Promise<{ reque
     await updateDataRequestRecord(admin.id, id, body);
     return jsonNoStore({ ok: true, message: "Data request updated." });
   } catch (error) {
+    console.error("[api/admin/data-requests] update failed", error);
     return jsonNoStore(
-      { error: "data_request_update_failed", message: error instanceof Error ? error.message : "Unable to update request." },
+      { error: "data_request_update_failed", message: "Unable to update request." },
       { status: 400 }
     );
   }
@@ -57,8 +58,9 @@ export async function DELETE(_: Request, context: { params: Promise<{ requestId:
     await deleteDataRequestRecord(admin.id, id);
     return jsonNoStore({ ok: true, message: "Data request deleted." });
   } catch (error) {
+    console.error("[api/admin/data-requests] delete failed", error);
     return jsonNoStore(
-      { error: "data_request_delete_failed", message: error instanceof Error ? error.message : "Unable to delete request." },
+      { error: "data_request_delete_failed", message: "Unable to delete request." },
       { status: 400 }
     );
   }

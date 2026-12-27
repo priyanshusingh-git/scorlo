@@ -19,6 +19,7 @@ model AppUser {
   accessControl AppUserAccess?
   dataRequests  DataRequest[]
   studentLink   StudentLink?
+  studentLinkAttempt StudentLinkAttempt?
   adminAuditLogs admin_audit_logs[]
 
   @@index([role], map: "ix_app_users_role")
@@ -76,20 +77,34 @@ model admin_audit_logs {
 }
 
 model StudentLink {
-  id        BigInt    @id @default(autoincrement())
-  appUserId BigInt    @unique @map("app_user_id")
-  studentId BigInt?   @unique @map("student_id")
-  rollNo    String    @unique @map("roll_no") @db.VarChar(32)
-  status    String    @default("pending_data") @db.VarChar(32)
-  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
-  dob       String
-  appUser   AppUser   @relation(fields: [appUserId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  students  students? @relation(fields: [studentId], references: [id], onUpdate: NoAction)
+  id                 BigInt    @id @default(autoincrement())
+  appUserId          BigInt    @unique @map("app_user_id")
+  studentId          BigInt?   @unique @map("student_id")
+  rollNo             String    @unique @map("roll_no") @db.VarChar(32)
+  status             String    @default("pending_data") @db.VarChar(32)
+  verificationMethod String?   @map("verification_method") @db.VarChar(32)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  dob                String
+  appUser            AppUser   @relation(fields: [appUserId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  students           students? @relation(fields: [studentId], references: [id], onUpdate: NoAction)
 
   @@index([studentId], map: "ix_student_links_student_id")
   @@index([status], map: "ix_student_links_status")
   @@map("student_links")
+}
+
+model StudentLinkAttempt {
+  appUserId      BigInt    @id @map("app_user_id")
+  failedAttempts Int       @default(0) @map("failed_attempts")
+  lockedAt       DateTime? @map("locked_at") @db.Timestamptz(6)
+  lastAttemptAt  DateTime? @map("last_attempt_at") @db.Timestamptz(6)
+  lastRollNo     String?   @map("last_roll_no") @db.VarChar(32)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  appUser        AppUser   @relation(fields: [appUserId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@map("student_link_attempts")
 }
 
 model DataRequest {
@@ -235,6 +250,8 @@ model students {
   id               BigInt             @id @default(autoincrement())
   roll_no          String             @unique(map: "ix_students_roll_no") @db.VarChar(32)
   enrollment_no    String?            @db.VarChar(32)
+  admission_no     String?            @db.VarChar(32)
+  email            String?            @db.VarChar(255)
   name             String?            @db.VarChar(255)
   hindi_name       String?
   father_name      String?            @db.VarChar(255)
@@ -255,6 +272,48 @@ model students {
   student_metrics  student_metrics?
   student_rankings student_rankings[]
   student_app_snapshot_cache StudentAppSnapshotCache?
+
+  @@index([admission_no], map: "ix_students_admission_no")
+  @@index([email], map: "ix_students_email")
+}
+
+model remaining_students {
+  id                  BigInt   @id @default(autoincrement())
+  admission_no        String?  @unique @db.VarChar(32)
+  email               String?  @db.VarChar(255)
+  enrollment_no       String?  @db.VarChar(32)
+  roll_no             String?  @db.VarChar(32)
+  name                String?  @db.VarChar(255)
+  father_name         String?  @db.VarChar(255)
+  course_name         String?  @db.VarChar(64)
+  branch_hint         String?  @db.VarChar(32)
+  admission_year      Int?
+  section             String?  @db.VarChar(16)
+  batch               String?  @db.VarChar(16)
+  imei_no             String?  @db.VarChar(32)
+  gender              String?  @db.VarChar(16)
+  status              String?  @db.VarChar(32)
+  session_year        Int?
+  current_semester    String?  @db.VarChar(32)
+  adm_sub_status      String?  @db.VarChar(32)
+  course_year_label   String?  @db.VarChar(128)
+  regular_subjects    String?
+  carry_over_subjects String?
+  minor_subjects      String?  @db.VarChar(128)
+  fee_status          String?
+  detain_status       String?  @db.VarChar(64)
+  aadhaar_masked      String?  @db.VarChar(32)
+  mobile_no           String?  @db.VarChar(32)
+  email_masked        String?  @db.VarChar(255)
+  sources             String?  @db.VarChar(255)
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+  updated_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([enrollment_no], map: "ix_remaining_students_enrollment_no")
+  @@index([roll_no], map: "ix_remaining_students_roll_no")
+  @@index([email], map: "ix_remaining_students_email")
+  @@index([course_name], map: "ix_remaining_students_course_name")
+  @@index([branch_hint], map: "ix_remaining_students_branch_hint")
 }
 
 model subject_results {

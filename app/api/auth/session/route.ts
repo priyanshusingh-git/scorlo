@@ -214,7 +214,35 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE() {
+  const head = await headers();
+  const forwardedFor = head.get("x-forwarded-for");
+  const ip = forwardedFor?.split(",")[0]?.trim() || head.get("x-real-ip") || "anonymous";
+
+  const limit = await rateLimit(ip, {
+    scope: "auth_session_delete",
+    limit: 20,
+    windowMs: 60000
+  });
+  if (!limit.success) {
+    return NextResponse.json(
+      { error: "too_many_requests", message: "Too many logout requests. Please try again shortly." },
+      { status: 429, headers: { "Cache-Control": "no-store" } }
+    );
+  }
+
   const cookieStore = await cookies();
+  const sessionCookie = cookieStore.get(getSessionCookieName())?.value;
+
+  if (sessionCookie) {
+    try {
+      const auth = getFirebaseAdminAuth();
+      const decoded = await auth.verifySessionCookie(sessionCookie, false);
+      await auth.revokeRefreshTokens(decoded.sub);
+      logAuthDebug("refresh_tokens_revoked", { uid: decoded.sub });
+    } catch (error) {
+      logAuthDebug("refresh_token_revoke_skipped", getErrorDetails(error));
+    }
+  }
 
   for (const cookieName of getSessionCookieCleanupNames()) {
     cookieStore.delete(cookieName);

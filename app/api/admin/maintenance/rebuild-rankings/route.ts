@@ -1,6 +1,7 @@
 import { jsonNoStore } from "@/lib/api-response";
 import { getCurrentAdminSessionUser, isMainAdminUser } from "@/lib/auth/admin";
 import { rebuildStudentRankings } from "@/lib/admin/mutations";
+import { rateLimit } from "@/lib/rate-limiter";
 
 export async function POST(request: Request) {
   const admin = await getCurrentAdminSessionUser();
@@ -9,6 +10,18 @@ export async function POST(request: Request) {
   }
   if (!isMainAdminUser(admin)) {
     return jsonNoStore({ error: "forbidden", message: "Only the main admin can access maintenance." }, { status: 403 });
+  }
+
+  const limit = await rateLimit(String(admin.id), {
+    scope: "admin_maintenance_rebuild_rankings",
+    limit: 5,
+    windowMs: 15 * 60 * 1000
+  });
+  if (!limit.success) {
+    return jsonNoStore(
+      { error: "too_many_requests", message: "Too many ranking rebuild requests. Please wait before trying again." },
+      { status: 429 }
+    );
   }
 
   try {
@@ -24,9 +37,10 @@ export async function POST(request: Request) {
       result
     });
   } catch (error) {
+    console.error("[api/admin/maintenance/rebuild-rankings] failed", error);
     return jsonNoStore(
-      { error: "ranking_rebuild_failed", message: error instanceof Error ? error.message : "Unable to rebuild rankings." },
-      { status: 400 }
+      { error: "ranking_rebuild_failed", message: "Unable to rebuild rankings." },
+      { status: 500 }
     );
   }
 }

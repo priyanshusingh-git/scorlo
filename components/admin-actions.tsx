@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { AlertCircle, Eye, EyeOff, LoaderCircle } from "lucide-react";
 import { useToast } from "@/components/toast-provider";
@@ -60,51 +61,55 @@ function useConfirmDialog() {
     setDialogState(null);
   }
 
-  const dialog = dialogState ? (
-    <dialog
-      ref={dialogRef}
-      aria-modal="true"
-      aria-label={dialogState.title}
-      onCancel={(event) => {
-        event.preventDefault();
-        closeWith(false);
-      }}
-      onClick={(event) => {
-        if (event.target === event.currentTarget) {
-          closeWith(false);
-        }
-      }}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-[1.5rem] border border-line bg-surface p-0 shadow-[0_28px_70px_-34px_rgba(16,32,49,0.48)] backdrop:bg-ink/40 backdrop:backdrop-blur-[2px]"
-    >
-      <div className="px-5 py-5">
-        <div className="flex items-start gap-3">
-          <div className="mt-0.5 rounded-full bg-warning-soft p-2 text-warning">
-            <AlertCircle className="h-4 w-4" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <h3 className="text-base font-semibold text-ink">{dialogState.title}</h3>
-            <p className="mt-2 text-sm leading-6 text-slate">{dialogState.description}</p>
-          </div>
-        </div>
-        <div className="mt-5 flex flex-wrap justify-end gap-2">
-          <button
-            type="button"
-            onClick={() => closeWith(false)}
-            className="rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition hover:bg-app/60"
+  const dialog =
+    dialogState && typeof document !== "undefined"
+      ? createPortal(
+          <dialog
+            ref={dialogRef}
+            aria-modal="true"
+            aria-label={dialogState.title}
+            onCancel={(event) => {
+              event.preventDefault();
+              closeWith(false);
+            }}
+            onClick={(event) => {
+              if (event.target === event.currentTarget) {
+                closeWith(false);
+              }
+            }}
+            className="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-md rounded-[1.5rem] border border-line bg-surface p-0 shadow-[0_28px_70px_-34px_rgba(16,32,49,0.48)] backdrop:bg-ink/40 backdrop:backdrop-blur-[2px]"
           >
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={() => closeWith(true)}
-            className="rounded-xl bg-ink px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-ink/90"
-          >
-            {dialogState.confirmLabel}
-          </button>
-        </div>
-      </div>
-    </dialog>
-  ) : null;
+            <div className="px-5 py-5">
+              <div className="flex items-start gap-3">
+                <div className="mt-0.5 rounded-full bg-warning-soft p-2 text-warning">
+                  <AlertCircle className="h-4 w-4" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <h3 className="text-base font-semibold text-ink">{dialogState.title}</h3>
+                  <p className="mt-2 text-sm leading-6 text-slate">{dialogState.description}</p>
+                </div>
+              </div>
+              <div className="mt-5 flex flex-wrap justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => closeWith(false)}
+                  className="rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition hover:bg-app/60"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => closeWith(true)}
+                  className="rounded-xl bg-ink px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-ink/90"
+                >
+                  {dialogState.confirmLabel}
+                </button>
+              </div>
+            </div>
+          </dialog>,
+          document.body
+        )
+      : null;
 
   return {
     confirm,
