@@ -1,10 +1,12 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { StatusBadge } from "@/components/status-badge";
-import { Award, BarChart3, TrendingUp } from "lucide-react";
+import { ShareRankingDialog } from "@/components/share-ranking-dialog";
+import { Award, BarChart3, Share2, TrendingUp } from "lucide-react";
 import type { RankingMetricKey, RankingScopeKey, RankingsPayload } from "@/lib/queries/rankings";
+import type { ShareCardStudentInfo } from "@/lib/ranking-card-canvas";
 
 const DEFAULT_SCOPE: RankingScopeKey = "branch";
 
@@ -55,9 +57,11 @@ function SemesterRankRow({ label, rank, sgpa, topLabel }: {
 }
 
 export function LeaderboardTabs({
-  rankings
+  rankings,
+  student = null
 }: {
   rankings: RankingsPayload;
+  student?: ShareCardStudentInfo | null;
 }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -66,6 +70,7 @@ export function LeaderboardTabs({
   const displayedScopeKey = scopeKey;
   const currentScope = rankings.scopes[displayedScopeKey];
   const metricOrder: RankingMetricKey[] = ["percentage", "cgpa", "latest"];
+  const [shareOpen, setShareOpen] = useState(false);
 
   const updateSearchParam = useMemo(
     () => (value: string) => {
@@ -91,20 +96,31 @@ export function LeaderboardTabs({
     <div className="student-rankings">
       <header className="ranking-page-header">
         <h1>Rankings</h1>
-        <div className="ranking-scope-tabs" role="group" aria-label="Ranking scope">
-          {(["branch", "batch"] as const).map((scope) => (
-            <button
-              key={scope}
-              type="button"
-              aria-pressed={displayedScopeKey === scope}
-              onClick={() => {
-                if (scope === displayedScopeKey) return;
-                updateSearchParam(scope);
-              }}
-            >
-              {scope === "branch" ? "Branch" : "Batch"}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShareOpen(true)}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-line-strong bg-elevated text-ink transition hover:bg-surface-muted"
+            aria-label="Share ranking card"
+            title="Share ranking card"
+          >
+            <Share2 className="h-4 w-4 text-accent" aria-hidden="true" />
+          </button>
+          <div className="ranking-scope-tabs" role="group" aria-label="Ranking scope">
+            {(["branch", "batch"] as const).map((scope) => (
+              <button
+                key={scope}
+                type="button"
+                aria-pressed={displayedScopeKey === scope}
+                onClick={() => {
+                  if (scope === displayedScopeKey) return;
+                  updateSearchParam(scope);
+                }}
+              >
+                {scope === "branch" ? "Branch" : "Batch"}
+              </button>
+            ))}
+          </div>
         </div>
       </header>
       <section aria-label="My ranks" className="ranking-cards">
@@ -140,6 +156,13 @@ export function LeaderboardTabs({
           <p className="ranking-empty">No semester ranks available for this scope.</p>
         )}
       </section>
+      <ShareRankingDialog
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        rankings={rankings}
+        student={student}
+        initialScope={displayedScopeKey}
+      />
     </div>
   );
 }

@@ -3,9 +3,16 @@
 import { ClientRedirect } from "@/components/client-redirect";
 import { LeaderboardTabs } from "@/components/leaderboard";
 import type { RankingsPayload } from "@/lib/queries/rankings";
+import type { ShareCardStudentInfo } from "@/lib/ranking-card-canvas";
 import { useStudentShell } from "@/components/student-shell-provider";
 
-export function RankingsPage({ rankings }: { rankings: RankingsPayload | null }) {
+export function RankingsPage({
+  rankings,
+  student = null
+}: {
+  rankings: RankingsPayload | null;
+  student?: ShareCardStudentInfo | null;
+}) {
   const { link } = useStudentShell();
 
   if (!link || link.status !== "linked") {
@@ -18,7 +25,7 @@ export function RankingsPage({ rankings }: { rankings: RankingsPayload | null })
 
   return (
     <>
-      <LeaderboardTabs rankings={rankings} />
+      <LeaderboardTabs rankings={rankings} student={student} />
     </>
   );
 }

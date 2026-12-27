@@ -9,6 +9,7 @@ function isPublicPath(pathname: string) {
     pathname === "/login" ||
     pathname === "/terms" ||
     pathname === "/privacy" ||
+    pathname.startsWith("/r/") ||
     pathname === "/manifest.webmanifest" ||
     pathname.startsWith("/icons/") ||
     pathname.startsWith("/_next/") ||
