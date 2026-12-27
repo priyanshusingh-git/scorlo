@@ -44,13 +44,14 @@ export default async function LoginPage({ searchParams }: PageProps) {
       <div className="scorlo-login-frame">
         <div className="scorlo-login-top-brand">
           <Image
-            src="/brand/scorlo-login-logo.png"
+            src="/brand/scorlo-logo.svg"
             alt="Scorlo"
-            width={409}
-            height={529}
-            sizes="(max-width: 760px) 74px, 87px"
+            width={399}
+            height={520}
+            unoptimized
+            preload
+            fetchPriority="high"
             className="scorlo-login-logo"
-            priority
           />
         </div>
         <div className="scorlo-login-layout">

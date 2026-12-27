@@ -33,11 +33,13 @@ export async function AdminShell({
           <div className="flex h-full flex-col">
             <div className="admin-sidebar-brand">
               <Image
-                src="/brand/scorlo-premium-mark-transparent.png"
+                src="/brand/scorlo-logo.svg"
                 alt=""
-                width={1083}
-                height={888}
-                sizes="48px"
+                width={399}
+                height={520}
+                unoptimized
+                loading="eager"
+                fetchPriority="high"
                 className="student-sidebar-mark"
               />
               <div>

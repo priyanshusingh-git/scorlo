@@ -459,6 +459,7 @@ input {
 .student-sidebar-mark {
   width: 48px;
   height: 42px;
+  padding: 3px;
   border-radius: 10px;
   background: #fffaf3;
   object-fit: contain;

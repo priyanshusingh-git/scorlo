@@ -38,7 +38,16 @@ export function StudentOnboarding({ children }: { children?: ReactNode }) {
       <ProtectedSessionGuard />
       <section className="onboarding-card" aria-labelledby="onboarding-title">
         <div className="onboarding-brand">
-          <Image src="/brand/scorlo-premium-mark-transparent.png" alt="" width={1083} height={888} sizes="48px" className="onboarding-brand-logo" priority />
+          <Image
+            src="/brand/scorlo-logo.svg"
+            alt=""
+            width={399}
+            height={520}
+            unoptimized
+            preload
+            fetchPriority="high"
+            className="onboarding-brand-logo"
+          />
           <span>Scorlo</span>
         </div>
         {pending ? (

@@ -24,7 +24,16 @@ export function AppShell({
           <div className="absolute -left-16 bottom-12 h-40 w-40 rounded-full bg-accent/20 blur-3xl" />
           <div className="flex h-full flex-col">
             <div className="student-sidebar-brand">
-              <Image src="/brand/scorlo-premium-mark-transparent.png" alt="" width={1083} height={888} sizes="48px" className="student-sidebar-mark" />
+              <Image
+                src="/brand/scorlo-logo.svg"
+                alt=""
+                width={399}
+                height={520}
+                unoptimized
+                loading="eager"
+                fetchPriority="high"
+                className="student-sidebar-mark"
+              />
               <div>
                 <div className="student-sidebar-name">Scorlo</div>
                 <div className="student-sidebar-caption">Student workspace</div>
