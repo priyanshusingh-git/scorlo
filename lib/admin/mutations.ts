@@ -7,6 +7,7 @@ import { Prisma, PrismaClient } from "@prisma/client";
 import { MAIN_ADMIN_EMAIL, MAIN_ADMIN_NAME, isMainAdminEmail } from "@/lib/admin/constants";
 import { invalidateAppRuntimeControlsCache } from "@/lib/app-runtime-controls";
 import { getSql } from "@/lib/db";
+import { encryptDob } from "@/lib/dob-crypto";
 import { getFirebaseAdminAuth } from "@/lib/firebase/admin";
 import { prisma } from "@/lib/prisma";
 import {
@@ -165,7 +166,7 @@ async function ensurePendingRequest(
     return tx.dataRequest.update({
       where: { id: existing.id },
       data: {
-        dob,
+        dob: encryptDob(dob),
         updatedAt: new Date()
       }
     });
@@ -175,7 +176,7 @@ async function ensurePendingRequest(
     data: {
       appUserId,
       rollNo,
-      dob,
+      dob: encryptDob(dob),
       status: "pending"
     }
   });
@@ -239,7 +240,7 @@ async function assignStudentToUser(
         data: {
           studentId,
           rollNo,
-          dob,
+          dob: encryptDob(dob),
           status: "linked",
           updatedAt: new Date()
         }
@@ -249,7 +250,7 @@ async function assignStudentToUser(
           appUserId,
           studentId,
           rollNo,
-          dob,
+          dob: encryptDob(dob),
           status: "linked"
         }
       });
@@ -858,7 +859,7 @@ export async function updateStudentLinkRecord(
         where: { id: existing.id },
         data: {
           rollNo: input.rollNo,
-          dob: input.dob,
+          dob: encryptDob(input.dob),
           status: nextStatus,
           studentId: nextStatus === "linked" && student ? student.id : null,
           updatedAt: new Date()
@@ -966,7 +967,7 @@ export async function updateDataRequestRecord(
       where: { id: existing.id },
       data: {
         rollNo: input.rollNo,
-        dob: input.dob,
+        dob: encryptDob(input.dob),
         status: input.action === "reject" ? "rejected" : input.status,
         notes: input.notes?.trim() ? input.notes.trim() : null,
         updatedAt: new Date()

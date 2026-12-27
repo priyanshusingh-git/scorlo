@@ -63,7 +63,7 @@ export async function POST(request: Request) {
       selectedSheets
     });
 
-    const workbook = buildAdminStudentExportWorkbook({
+    const workbook = await buildAdminStudentExportWorkbook({
       dataset,
       selectedColumns,
       selectedSheets

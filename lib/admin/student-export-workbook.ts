@@ -1,6 +1,6 @@
 import "server-only";
 
-import * as XLSX from "xlsx";
+import ExcelJS from "exceljs";
 import {
   ADMIN_STUDENT_EXPORT_COLUMN_DEFINITIONS,
   type AdminStudentExportColumnId,
@@ -86,18 +86,19 @@ function buildColumnWidths(rows: Array<Array<string | number | boolean | null | 
 }
 
 function addSheet(
-  workbook: XLSX.WorkBook,
+  workbook: ExcelJS.Workbook,
   sheetName: string,
   headers: string[],
   rows: Array<Array<string | number | boolean | null | undefined>>
 ) {
+  const sheet = workbook.addWorksheet(sheetName);
   const aoa = [headers, ...rows];
-  const sheet = XLSX.utils.aoa_to_sheet(aoa);
-  sheet["!cols"] = buildColumnWidths(aoa);
-  XLSX.utils.book_append_sheet(workbook, sheet, sheetName);
+  sheet.addRows(aoa);
+  const widths = buildColumnWidths(aoa);
+  sheet.columns = widths.map((col) => ({ width: col.wch }));
 }
 
-export function buildAdminStudentExportWorkbook({
+export async function buildAdminStudentExportWorkbook({
   dataset,
   selectedColumns,
   selectedSheets
@@ -105,8 +106,13 @@ export function buildAdminStudentExportWorkbook({
   dataset: AdminStudentExportDataset;
   selectedColumns: readonly AdminStudentExportColumnId[];
   selectedSheets: readonly AdminStudentExportSheet[];
-}) {
-  const workbook = XLSX.utils.book_new();
+}): Promise<Buffer> {
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = "Scorlo";
+  workbook.company = "Scorlo";
+  workbook.title = "Scorlo Admin Export";
+  workbook.subject = "Student academic export";
+
   const studentDefinitions = selectedColumns.map((columnId) => {
     const definition = ADMIN_STUDENT_EXPORT_COLUMN_DEFINITIONS.find(
       (candidate) => candidate.id === columnId
@@ -159,17 +165,8 @@ export function buildAdminStudentExportWorkbook({
     );
   }
 
-  return XLSX.write(workbook, {
-    bookType: "xlsx",
-    type: "buffer",
-    compression: true,
-    Props: {
-      Title: "Scorlo Admin Export",
-      Subject: "Student academic export",
-      Author: "Scorlo",
-      Company: "Scorlo"
-    }
-  });
+  const buffer = await workbook.xlsx.writeBuffer();
+  return Buffer.from(buffer);
 }
 
 function sanitizeFileNameSegment(value: string) {

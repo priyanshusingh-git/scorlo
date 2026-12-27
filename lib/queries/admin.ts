@@ -3,6 +3,7 @@ import "server-only";
 import type { UserDirectoryFilters } from "@/lib/user-directory-filters";
 import { MAIN_ADMIN_EMAIL, MAIN_ADMIN_NAME } from "@/lib/admin/constants";
 import { getSql } from "@/lib/db";
+import { decryptDob } from "@/lib/dob-crypto";
 import { ensureStaffAccessSchema, type StaffType } from "@/lib/staff-access";
 
 export type AdminOverview = {
@@ -257,7 +258,7 @@ export async function searchAdminUsers({
   const safePage = Math.max(1, Math.floor(page));
   const safePageSize = Math.min(100, Math.max(1, Math.floor(pageSize)));
 
-  return (await sql`
+  const rows = (await sql`
     SELECT
       COUNT(*) OVER()::int AS total_count,
       au.id,
@@ -312,6 +313,12 @@ export async function searchAdminUsers({
     LIMIT ${safePageSize}
     OFFSET ${(safePage - 1) * safePageSize}
   `) as (AdminUserRow & { total_count: number })[];
+
+  return rows.map((row) => ({
+    ...row,
+    link_dob: decryptDob(row.link_dob),
+    latest_request_dob: decryptDob(row.latest_request_dob)
+  }));
 }
 
 export async function searchAdminAccounts({ query }: { query?: string }) {
@@ -374,7 +381,7 @@ export async function searchAdminLinks({
   const pattern = buildSearchPattern(query);
   const statusFilter = status?.trim() ?? "";
 
-  return (await sql`
+  const rows = (await sql`
     SELECT
       sl.id,
       sl.app_user_id,
@@ -400,6 +407,11 @@ export async function searchAdminLinks({
     ORDER BY sl.updated_at DESC, sl.id DESC
     LIMIT 50
   `) as AdminLinkRow[];
+
+  return rows.map((row) => ({
+    ...row,
+    dob: decryptDob(row.dob)
+  }));
 }
 
 export async function searchAdminDataRequests({
@@ -413,7 +425,7 @@ export async function searchAdminDataRequests({
   const pattern = buildSearchPattern(query);
   const statusFilter = status?.trim() ?? "";
 
-  return (await sql`
+  const rows = (await sql`
     SELECT
       dr.id,
       dr.app_user_id,
@@ -436,6 +448,11 @@ export async function searchAdminDataRequests({
     ORDER BY dr.updated_at DESC, dr.id DESC
     LIMIT 50
   `) as AdminDataRequestRow[];
+
+  return rows.map((row) => ({
+    ...row,
+    dob: decryptDob(row.dob)
+  }));
 }
 
 export async function searchAdminStudents({

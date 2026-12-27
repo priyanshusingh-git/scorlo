@@ -2,6 +2,7 @@ import "server-only";
 
 import { getAppRuntimeControls } from "@/lib/app-runtime-controls";
 import { getSql } from "@/lib/db";
+import { encryptDob } from "@/lib/dob-crypto";
 import { prisma } from "@/lib/prisma";
 import { deleteDashboardCacheForStudent } from "@/lib/queries/dashboard";
 
@@ -138,7 +139,7 @@ async function ensurePendingDataRequest({
       data: {
         appUserId: BigInt(appUserId),
         rollNo,
-        dob,
+        dob: encryptDob(dob),
         status: "pending",
         notes: notes ?? null
       }
@@ -328,13 +329,13 @@ export async function linkStudentRecord({
         appUserId: BigInt(appUserId),
         studentId: null,
         rollNo,
-        dob,
+        dob: encryptDob(dob),
         status: "pending_data"
       },
       update: {
         studentId: null,
         rollNo,
-        dob,
+        dob: encryptDob(dob),
         status: "pending_data",
         updatedAt: new Date()
       },
@@ -467,14 +468,14 @@ export async function linkStudentRecord({
         appUserId: BigInt(appUserId),
         studentId: null,
         rollNo: student.roll_no,
-        dob,
+        dob: encryptDob(dob),
         status: "pending_data",
         verificationMethod
       },
       update: {
         studentId: null,
         rollNo: student.roll_no,
-        dob,
+        dob: encryptDob(dob),
         status: "pending_data",
         verificationMethod,
         updatedAt: new Date()
@@ -547,14 +548,14 @@ export async function linkStudentRecord({
         appUserId: BigInt(appUserId),
         studentId: BigInt(student.id),
         rollNo: student.roll_no,
-        dob,
+        dob: encryptDob(dob),
         status: "linked",
         verificationMethod
       },
       update: {
         studentId: BigInt(student.id),
         rollNo: student.roll_no,
-        dob,
+        dob: encryptDob(dob),
         status: "linked",
         verificationMethod,
         updatedAt: now

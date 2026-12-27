@@ -1,6 +1,7 @@
 import "server-only";
 
 import { getSql } from "@/lib/db";
+import { decryptDob } from "@/lib/dob-crypto";
 import type {
   AdminStudentExportDetailSheet,
   AdminStudentExportRange,
@@ -314,7 +315,11 @@ async function getStudentSummaryRows({
           ORDER BY branch_percentage.rank ASC NULLS LAST, batch_percentage.rank ASC NULLS LAST, s.roll_no ASC
         `;
 
-  return (await selectQuery) as AdminStudentExportStudentRow[];
+  const rows = (await selectQuery) as AdminStudentExportStudentRow[];
+  return rows.map((row) => ({
+    ...row,
+    linked_dob: decryptDob(row.linked_dob)
+  }));
 }
 
 async function getSemesterRows(studentIds: number[]) {
