@@ -6,6 +6,35 @@ import type { DashboardPayload } from "@/lib/queries/dashboard";
 import { cn } from "@/lib/utils";
 import { StatusBadge } from "@/components/status-badge";
 
+function formatSubjectDisplayMarks(subject: DashboardPayload["semesters"][number]["subjects"][number]) {
+  const isClearedBack = subject.status_label === "Cleared" || subject.status_label === "Grace clear";
+  const rawBack = subject.back_paper?.trim() || "";
+  const backNumericMatch = rawBack.match(/^\d+/);
+  const backScore = backNumericMatch ? Number(backNumericMatch[0]) : null;
+
+  if (!isClearedBack) {
+    return {
+      total: subject.total_marks !== null ? String(subject.total_marks) : "--",
+      external: subject.external_marks !== null ? String(subject.external_marks) : "--"
+    };
+  }
+
+  if (backScore !== null) {
+    const extLabel = `${backScore}*`;
+    const totalValue =
+      subject.internal_marks !== null ? subject.internal_marks + backScore : subject.total_marks;
+    return {
+      total: totalValue !== null ? `${totalValue}*` : "--",
+      external: extLabel
+    };
+  }
+
+  return {
+    total: subject.total_marks !== null ? `${subject.total_marks}*` : "--",
+    external: subject.external_marks !== null ? String(subject.external_marks) : "--"
+  };
+}
+
 export function SemesterCards({ semesters }: { semesters: DashboardPayload["semesters"] }) {
   return (
     <Accordion.Root type="single" collapsible className="student-semesters">
@@ -37,23 +66,26 @@ export function SemesterCards({ semesters }: { semesters: DashboardPayload["seme
               <p className="text-sm text-slate">Subject marks are unavailable.</p>
             ) : (
               <div className="student-subjects">
-                {semester.subjects.map((subject) => (
-                  <div key={subject.id} className="student-subject">
-                    <div className="student-subject-main">
-                      <div className="student-subject-code">{subject.code ?? "Subject"}</div>
-                      <div className="student-subject-name">{subject.name ?? "Untitled subject"}</div>
+                {semester.subjects.map((subject) => {
+                  const displayMarks = formatSubjectDisplayMarks(subject);
+                  return (
+                    <div key={subject.id} className="student-subject">
+                      <div className="student-subject-main">
+                        <div className="student-subject-code">{subject.code ?? "Subject"}</div>
+                        <div className="student-subject-name">{subject.name ?? "Untitled subject"}</div>
+                      </div>
+                      <div className="student-subject-score">
+                        <strong>{displayMarks.total}</strong>
+                        <span>Grade {subject.grade ?? "--"}</span>
+                      </div>
+                      <div className="student-subject-details">
+                        <span>Internal {subject.internal_marks ?? "--"}</span>
+                        <span>External {displayMarks.external}</span>
+                        <span className={cn("font-semibold", subject.status_class_name)}>{subject.status_label}</span>
+                      </div>
                     </div>
-                    <div className="student-subject-score">
-                      <strong>{subject.total_marks ?? "--"}</strong>
-                      <span>Grade {subject.grade ?? "--"}</span>
-                    </div>
-                    <div className="student-subject-details">
-                      <span>Internal {subject.internal_marks ?? "--"}</span>
-                      <span>External {subject.external_marks ?? "--"}</span>
-                      <span className={cn("font-semibold", subject.status_class_name)}>{subject.status_label}</span>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </Accordion.Content>

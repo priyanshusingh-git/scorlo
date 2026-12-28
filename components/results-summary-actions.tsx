@@ -280,13 +280,29 @@ export function ResultsSummaryActions({ dashboard }: { dashboard: DashboardPaylo
               ? colors.gold
               : colors.green;
 
+            const isClearedBack = sub.status_label === "Cleared" || sub.status_label === "Grace clear";
+            const rawBack = sub.back_paper?.trim() || "";
+            const backNumericMatch = rawBack.match(/^\d+/);
+            const backScore = backNumericMatch ? Number(backNumericMatch[0]) : null;
+            const displayExternal =
+              isClearedBack && backScore !== null
+                ? `${backScore}*`
+                : String(sub.external_marks ?? "--");
+            const displayTotal = isClearedBack
+              ? backScore !== null && sub.internal_marks !== null
+                ? `${sub.internal_marks + backScore}*`
+                : sub.total_marks !== null
+                  ? `${sub.total_marks}*`
+                  : "--"
+              : String(sub.total_marks ?? "--");
+
             const columns = [
               { value: sub.code ?? "--", width: 60, weight: "bold" as const, color: rowColor },
               { value: sub.name ?? "Untitled subject", width: 180, color: rowColor },
               { value: sub.type ?? "--", width: 50, color: rowColor },
               { value: String(sub.internal_marks ?? "--"), width: 40, color: rowColor },
-              { value: String(sub.external_marks ?? "--"), width: 40, color: rowColor },
-              { value: String(sub.total_marks ?? "--"), width: 40, color: rowColor },
+              { value: displayExternal, width: 40, color: rowColor },
+              { value: displayTotal, width: 40, color: rowColor },
               { value: sub.grade ?? "--", width: 30, weight: "bold" as const, color: rowColor },
               { 
                 value: sub.status_label ?? "--", 
