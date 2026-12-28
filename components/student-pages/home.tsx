@@ -2,13 +2,17 @@ import { HeroCard } from "@/components/hero-card";
 import { MetricTile } from "@/components/metric-tile";
 import { ProgressChart } from "@/components/progress-chart";
 import { SectionBlock } from "@/components/section-block";
-import { Activity, BookCheck, CircleAlert, GraduationCap } from "lucide-react";
+import { Activity, BookCheck, CircleAlert, GraduationCap, ShieldCheck } from "lucide-react";
 import type { StudentAppSnapshot, DashboardPayload } from "@/lib/queries/dashboard";
 
-export function HomePage({ snapshot, fallbackName }: { fallbackName: string; snapshot: {
-  dashboard: Pick<DashboardPayload, "student" | "metrics"> & { semesters: Array<Pick<DashboardPayload["semesters"][number], "semester_no">> };
-  home_view: StudentAppSnapshot["home_view"];
-} | null }) {
+export function HomePage({ snapshot, fallbackName, pwgCount = 0 }: {
+  fallbackName: string;
+  pwgCount?: number;
+  snapshot: {
+    dashboard: Pick<DashboardPayload, "student" | "metrics"> & { semesters: Array<Pick<DashboardPayload["semesters"][number], "semester_no">> };
+    home_view: StudentAppSnapshot["home_view"];
+  } | null;
+}) {
   const dashboard = snapshot?.dashboard ?? null;
   const homeView = snapshot?.home_view ?? null;
   const latestSemester = dashboard?.semesters[0] ?? null;
@@ -39,12 +43,17 @@ export function HomePage({ snapshot, fallbackName }: { fallbackName: string; sna
                 <span className="home-insight-icon"><GraduationCap size={20} aria-hidden="true" /></span>
                 <h2>Current standing</h2>
               </header>
-              <div className="home-standing-status">
-                <span>Latest status</span>
-                <strong>{homeView?.standing.latest_status_label ?? "Unknown"}</strong>
-                <small>{latestSemester ? `Semester ${latestSemester.semester_no}` : "No semester result yet"}</small>
-              </div>
               <div className="home-standing-stats">
+                <div className="home-standing-status">
+                  <span>Latest status</span>
+                  <strong>{homeView?.standing.latest_status_label ?? "Unknown"}</strong>
+                  <small>{latestSemester ? `Semester ${latestSemester.semester_no}` : "No semester result yet"}</small>
+                </div>
+                <div>
+                  <ShieldCheck size={17} aria-hidden="true" />
+                  <span>PWG</span>
+                  <strong>{pwgCount}</strong>
+                </div>
                 <div><CircleAlert size={17} aria-hidden="true" /><span>Active backs</span><strong>{dashboard.metrics.active_backs}</strong></div>
                 <div><BookCheck size={17} aria-hidden="true" /><span>Cleared backs</span><strong>{dashboard.metrics.cleared_backs}</strong></div>
               </div>

@@ -8,6 +8,29 @@ export default async function Page() {
   if (!link || link.status === "pending_data" || link.status === "rejected") redirect("/profile");
   const snapshot = await getStudentPageSnapshot();
   const bestSemester = snapshot ? getBestSemester(snapshot.dashboard) : null;
+  const pwgCount = snapshot
+    ? (() => {
+        const graceSubjects = new Set<string>();
+        let pwgSemesters = 0;
+        for (const semester of snapshot.dashboard.semesters) {
+          let semHasGrace = false;
+          for (const subject of semester.subjects) {
+            if ((subject.grade ?? "").trim().toUpperCase() === "E#") {
+              graceSubjects.add(`${semester.semester_no}:${(subject.code ?? "").trim().toUpperCase()}`);
+              semHasGrace = true;
+            }
+          }
+          if (
+            !semHasGrace &&
+            (semester.status_badge_label === "PWG" ||
+              (semester.result_status ?? "").trim().toUpperCase().includes("PWG"))
+          ) {
+            pwgSemesters += 1;
+          }
+        }
+        return graceSubjects.size + pwgSemesters;
+      })()
+    : 0;
   const view = snapshot ? {
     dashboard: {
       student: snapshot.dashboard.student,
@@ -27,5 +50,5 @@ export default async function Page() {
       )
     }
   } : null;
-  return <HomePage snapshot={view} fallbackName={user.email ?? "Student"} />;
+  return <HomePage snapshot={view} fallbackName={user.email ?? "Student"} pwgCount={pwgCount} />;
 }

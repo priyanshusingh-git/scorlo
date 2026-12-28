@@ -268,3 +268,6 @@ UNION ALL
 SELECT * FROM branch_semester_sgpa
 UNION ALL
 SELECT * FROM batch_semester_sgpa;
+
+-- Invalidate cached student dashboards so rebuilt rankings appear immediately.
+TRUNCATE TABLE student_app_snapshot_cache;

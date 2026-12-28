@@ -2113,10 +2113,10 @@ input {
   border-radius: 11px; color: #096660; background: #dceee9;
 }
 .home-standing-status {
-  display: grid; gap: 3px; padding: 14px; border-radius: 14px;
-  background: #e3f0e9; color: #205d50;
+  display: grid; gap: 3px; padding: 12px; border-radius: 12px;
+  border: 1px solid #c3dfd1; background: #e3f0e9; color: #205d50;
 }
-.home-standing-status span, .home-standing-status small, .home-standing-stats span,
+.home-standing-status > span, .home-standing-status small, .home-standing-stats span,
 .home-standing-best span { font-size: 13px; }
 .home-standing-status strong { font-size: 22px; line-height: 1.25; }
 .home-standing-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
@@ -2124,8 +2124,12 @@ input {
   display: grid; gap: 4px; padding: 12px; border: 1px solid #dfd4c4;
   border-radius: 12px; background: #f8f4ed; color: #526477;
 }
+.home-standing-stats > div.home-standing-status {
+  border-color: #c3dfd1; background: #e3f0e9; color: #205d50;
+}
 .home-standing-stats svg { color: #096660; }
 .home-standing-stats strong { font-size: 23px; color: #102031; }
+.home-standing-stats > div.home-standing-status strong { color: #205d50; }
 .home-standing-best { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #526477; }
 .home-standing-best strong { color: #102031; font-size: 14px; text-align: right; }
 .home-insight-card > .soft-grid { flex: 1; border-radius: 14px; padding: 14px; }

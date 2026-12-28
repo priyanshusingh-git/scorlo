@@ -470,15 +470,20 @@ async function readSnapshotCache(studentId: number) {
   const sql = getSql();
   const rows = (await sql`
     SELECT
-      payload_json,
-      updated_at::text
-    FROM student_app_snapshot_cache
-    WHERE student_id = ${studentId}
+      c.payload_json,
+      c.updated_at::text,
+      (
+        COALESCE((SELECT MAX(sm.updated_at) FROM student_metrics sm WHERE sm.student_id = c.student_id), '-infinity'::timestamptz) > c.updated_at
+        OR COALESCE((SELECT MAX(rs.updated_at) FROM result_sessions rs WHERE rs.student_id = c.student_id), '-infinity'::timestamptz) > c.updated_at
+        OR COALESCE((SELECT MAX(sr.updated_at) FROM student_rankings sr WHERE sr.student_id = c.student_id), '-infinity'::timestamptz) > c.updated_at
+      ) AS is_stale
+    FROM student_app_snapshot_cache c
+    WHERE c.student_id = ${studentId}
     LIMIT 1
-  `) as CacheRow[];
+  `) as Array<CacheRow & { is_stale: boolean }>;
 
   const row = rows[0] ?? null;
-  if (!row) return null;
+  if (!row || row.is_stale) return null;
 
   const payload =
     typeof row.payload_json === "string"

@@ -373,8 +373,10 @@ async function main() {
     }
   }
 
+  await sql.query("TRUNCATE TABLE student_app_snapshot_cache");
+
   console.log(
-    `Restore complete: sessionsCreated=${sessionsCreated}, semestersInserted=${semestersInserted}, subjectsInserted=${subjectsInserted}`
+    `Restore complete: sessionsCreated=${sessionsCreated}, semestersInserted=${semestersInserted}, subjectsInserted=${subjectsInserted} (dashboard cache cleared)`
   );
 }
 
