@@ -1,6 +1,5 @@
 import "server-only";
 
-import { revalidateTag, unstable_cache } from "next/cache";
 import { computeAktuWeightedCgpa, formatMetric, parseNumericMetric } from "@/lib/aktu-metrics";
 import { getSql } from "@/lib/db";
 import type { RankingMetricKey, RankingsPayload } from "@/lib/queries/rankings";
@@ -215,7 +214,7 @@ function getSubjectStatus(
   }
 
   const isCarryPaper =
-    (subject.code !== null && copSubjects.includes(subject.code)) ||
+    (subject.code !== null && copSubjects.includes(subject.code.trim().toUpperCase())) ||
     grade === "F" ||
     grade === "AB" ||
     grade === "ABSENT";
@@ -642,7 +641,10 @@ async function buildDashboardDataForStudent(studentId: number): Promise<Dashboar
         sub.grade,
         sub.back_paper,
         sub.type,
-        sr.semester_no
+        sr.semester_no,
+        rs.session_id,
+        rs.session_type,
+        sr.date_of_declaration::text AS date_of_declaration
       FROM subject_results sub
       JOIN semester_results sr ON sr.id = sub.semester_result_id
       JOIN result_sessions rs ON rs.id = sr.result_session_id
@@ -657,7 +659,18 @@ async function buildDashboardDataForStudent(studentId: number): Promise<Dashboar
       JOIN result_sessions rs ON rs.id = sr.result_session_id
       WHERE rs.student_id = ${studentId}
     `
-  ]) as [Array<SubjectRow & { semester_no: number; type: string | null }>, Array<{ semester_no: number; cop_subjects: string[] }>];
+  ]) as [
+    Array<
+      SubjectRow & {
+        semester_no: number;
+        type: string | null;
+        session_id: string | null;
+        session_type: string | null;
+        date_of_declaration: string | null;
+      }
+    >,
+    Array<{ semester_no: number; cop_subjects: string[] }>
+  ];
 
   const copSubjectsBySemNo = new Map<number, Set<string>>();
   for (const row of copSubjectsRows) {
@@ -671,7 +684,18 @@ async function buildDashboardDataForStudent(studentId: number): Promise<Dashboar
   const subjectsBySemester = new Map<number, DashboardPayload["semesters"][number]["subjects"]>();
   const semesterStats = new Map<number, { max_marks: number | null; percentage: string | null }>();
   
-  const subjectsBySemNo = new Map<number, Array<SubjectRow & { semester_no: number; type: string | null }>>();
+  const subjectsBySemNo = new Map<
+    number,
+    Array<
+      SubjectRow & {
+        semester_no: number;
+        type: string | null;
+        session_id: string | null;
+        session_type: string | null;
+        date_of_declaration: string | null;
+      }
+    >
+  >();
   for (const subject of subjectRows) {
     const list = subjectsBySemNo.get(subject.semester_no) ?? [];
     list.push(subject);
@@ -682,7 +706,23 @@ async function buildDashboardDataForStudent(studentId: number): Promise<Dashboar
     const semNo = semester.semester_no;
     const semSubjects = subjectsBySemNo.get(semNo) ?? [];
 
-    const sorted = [...semSubjects].sort((a, b) => b.semester_result_id - a.semester_result_id);
+    // Canonical chronological order:
+    // latest session_id DESC, BACK over REGULAR, latest declaration date DESC, id DESC
+    const sorted = [...semSubjects].sort((a, b) => {
+      const sessionA = a.session_id ?? "";
+      const sessionB = b.session_id ?? "";
+      if (sessionA !== sessionB) return sessionB.localeCompare(sessionA);
+
+      const backA = (a.session_type ?? "").trim().toUpperCase() === "BACK" ? 1 : 0;
+      const backB = (b.session_type ?? "").trim().toUpperCase() === "BACK" ? 1 : 0;
+      if (backA !== backB) return backB - backA;
+
+      const dateA = a.date_of_declaration ?? "";
+      const dateB = b.date_of_declaration ?? "";
+      if (dateA !== dateB) return dateB.localeCompare(dateA);
+
+      return b.semester_result_id - a.semester_result_id;
+    });
 
     const uniqueSubjects: Array<SubjectRow & { semester_no: number; type: string | null }> = [];
     const seenCodes = new Set<string>();
@@ -897,12 +937,10 @@ export async function rebuildDashboardCacheForStudent(studentId: number) {
 
   if (!payload) {
     await deleteDashboardCacheForStudent(studentId);
-    revalidateTag(`student-snapshot-${studentId}`, "max");
     return null;
   }
 
   await writeSnapshotCache(studentId, payload);
-  revalidateTag(`student-snapshot-${studentId}`, "max");
   return payload;
 }
 
@@ -973,24 +1011,16 @@ export async function refreshDashboardCachesForLinkedStudents() {
 }
 
 export async function getStudentAppSnapshot(studentId: number): Promise<StudentAppSnapshot | null> {
-  return unstable_cache(
-    async (id: number) => {
-      const cached = await readSnapshotCache(id);
-      if (cached) {
-        return cached;
-      }
-      // A cache miss can occur during rendering. Persist the snapshot without
-      // invalidating the very cache currently being populated.
-      const snapshot = await buildStudentAppSnapshot(id);
-      if (snapshot) await writeSnapshotCache(id, snapshot);
-      return snapshot;
-    },
-    [`student-snapshot-${studentId}`],
-    {
-      tags: [`student-snapshot-${studentId}`],
-      revalidate: false
-    }
-  )(studentId);
+  const cached = await readSnapshotCache(studentId);
+  if (cached) {
+    return cached;
+  }
+
+  const snapshot = await buildStudentAppSnapshot(studentId);
+  if (snapshot) {
+    await writeSnapshotCache(studentId, snapshot);
+  }
+  return snapshot;
 }
 
 export async function getDashboardForStudent(studentId: number): Promise<DashboardPayload | null> {
