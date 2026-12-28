@@ -20,11 +20,15 @@ export function AdminSupportIssuesBoard({ issues }: { issues: AdminSupportIssueR
     {issues.length ? issues.map((issue) => <article key={issue.id} className="support-ticket-card" data-status={issue.status}>
       <div className="support-ticket-top">
         <div className="support-ticket-heading">
-          <p className="support-ticket-id">Issue #{issue.id} · {formatDateTimeLabel(issue.created_at)}</p>
+          <p className="support-ticket-id">Issue {issue.id} · {formatDateTimeLabel(issue.created_at)}</p>
           <h3>{issue.title}</h3>
           <p className="support-ticket-subtitle">{issue.student_name ?? issue.display_name ?? issue.email}{issue.roll_no ? ` · ${issue.roll_no}` : ""}</p>
         </div>
-        <SupportThreadDialog issueId={issue.id} audience="admin" />
+        <SupportThreadDialog
+          issueId={issue.id}
+          audience="admin"
+          hasNewMessage={issue.last_reply_role === "student" && issue.status !== "resolved" && issue.status !== "dismissed"}
+        />
       </div>
       <div className="support-ticket-badges">
         <SupportStatusBadge status={issue.status} />

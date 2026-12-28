@@ -50,10 +50,15 @@ export function StudentSupportIssues() {
     {issues.length ? issues.map((issue) => <article key={issue.id} className="support-ticket-card" data-status={issue.status}>
       <div className="support-ticket-top">
         <div className="support-ticket-heading">
-          <p className="support-ticket-id">Issue #{issue.id} · {formatDateTimeLabel(issue.created_at)}</p>
+          <p className="support-ticket-id">Issue {issue.display_number} · {formatDateTimeLabel(issue.created_at)}</p>
           <h3>{issue.title}</h3>
         </div>
-        <SupportThreadDialog issueId={issue.id} audience="student" />
+        <SupportThreadDialog
+          issueId={issue.id}
+          displayNumber={issue.display_number}
+          audience="student"
+          hasNewMessage={issue.last_reply_role === "admin" && issue.status !== "resolved" && issue.status !== "dismissed"}
+        />
       </div>
       <div className="support-ticket-badges">
         <SupportStatusBadge status={issue.status} />

@@ -15,7 +15,18 @@ export function SupportStatusBadge({ status }: { status: SupportIssueStatus }) {
   return <StatusBadge tone={tone}>{supportStatusLabels[status] ?? "In progress"}</StatusBadge>;
 }
 
-export function SupportThreadDialog({ issueId, audience }: { issueId: number; audience: "student" | "admin" }) {
+export function SupportThreadDialog({
+  issueId,
+  displayNumber,
+  audience,
+  hasNewMessage = false
+}: {
+  issueId: number;
+  displayNumber?: number;
+  audience: "student" | "admin";
+  hasNewMessage?: boolean;
+}) {
+  const issueLabel = audience === "student" && displayNumber !== undefined ? `Issue ${displayNumber}` : `Issue ${issueId}`;
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const [thread, setThread] = useState<SupportThread | null>(null);
@@ -115,10 +126,16 @@ export function SupportThreadDialog({ issueId, audience }: { issueId: number; au
       dialog.current?.showModal();
       setIsOpen(true);
       void load();
-    }}><MessageSquare size={16} aria-hidden="true" /> Chat</button>
-    <dialog ref={dialog} className="support-thread-dialog" aria-label={`Issue ${issueId} details`} onClose={() => { setIsOpen(false); trigger.current?.focus(); }}>
+    }}>
+      <span className="support-chat-icon">
+        <MessageSquare size={16} aria-hidden="true" />
+        {hasNewMessage ? <span className="support-chat-dot" aria-label="New message" /> : null}
+      </span>
+      Chat
+    </button>
+    <dialog ref={dialog} className="support-thread-dialog" aria-label={`${issueLabel} details`} onClose={() => { setIsOpen(false); trigger.current?.focus(); }}>
       <div className="support-thread-header">
-        <div><p>Issue #{issueId}</p><h2>{thread?.title ?? "Issue details"}</h2></div>
+        <div><p>{issueLabel}</p><h2>{thread?.title ?? "Issue details"}</h2></div>
         <button type="button" aria-label="Close details" onClick={() => dialog.current?.close()}><X size={20} /></button>
       </div>
       <div className="support-thread-body">

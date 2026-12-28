@@ -7,6 +7,7 @@ export type { SupportIssueType, SupportIssueStatus, SupportPriority } from "@/li
 
 export type StudentSupportIssueRow = {
   id: number;
+  display_number: number;
   issue_type: SupportIssueType;
   title: string;
   description: string;
@@ -21,7 +22,7 @@ export type StudentSupportIssueRow = {
   resolved_at: string | null;
 };
 
-export type AdminSupportIssueRow = Omit<StudentSupportIssueRow, "last_reply_role"> & {
+export type AdminSupportIssueRow = Omit<StudentSupportIssueRow, "display_number"> & {
   app_user_id: number;
   email: string;
   display_name: string | null;
@@ -169,8 +170,27 @@ export async function listSupportIssuesForStudentPaginated({
   `) as Array<{ total: number }>;
 
   const rows = (await sql`
+    WITH numbered_issues AS (
+      SELECT
+        id,
+        ROW_NUMBER() OVER (ORDER BY created_at ASC, id ASC)::int AS display_number,
+        issue_type,
+        title,
+        description,
+        roll_no,
+        link_status,
+        status,
+        priority,
+        admin_notes,
+        created_at,
+        updated_at,
+        resolved_at
+      FROM support_issues
+      WHERE app_user_id = ${appUserId}
+    )
     SELECT
       id::int,
+      display_number,
       issue_type,
       title,
       description,
@@ -181,14 +201,13 @@ export async function listSupportIssuesForStudentPaginated({
       admin_notes,
       COALESCE((
         SELECT m.author_role FROM support_issue_messages m
-        WHERE m.issue_id = support_issues.id AND m.visibility = 'public'
+        WHERE m.issue_id = numbered_issues.id AND m.visibility = 'public'
         ORDER BY m.created_at DESC, m.id DESC LIMIT 1
       ), CASE WHEN admin_notes IS NOT NULL THEN 'admin' ELSE NULL END) AS last_reply_role,
       created_at::text,
       updated_at::text,
       resolved_at::text
-    FROM support_issues
-    WHERE app_user_id = ${appUserId}
+    FROM numbered_issues
     ORDER BY created_at DESC, id DESC
     LIMIT ${normalizedPageSize}
     OFFSET ${offset}
@@ -251,6 +270,11 @@ export async function listSupportIssuesForAdmin({
       si.assigned_admin_id::int,
       COALESCE(assigned.display_name, assigned.email) AS assigned_name,
       si.admin_notes,
+      (
+        SELECT m.author_role FROM support_issue_messages m
+        WHERE m.issue_id = si.id AND m.visibility = 'public'
+        ORDER BY m.created_at DESC, m.id DESC LIMIT 1
+      ) AS last_reply_role,
       si.created_at::text,
       si.updated_at::text,
       si.resolved_at::text
