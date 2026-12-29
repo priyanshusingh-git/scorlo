@@ -7,6 +7,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { isMainAdminUser, requireAdminSession } from "@/lib/auth/admin";
 import { formatBranchLabel } from "@/lib/branch-label";
 import { getAdminStudentDetailForScope } from "@/lib/queries/admin";
+import { getDashboardForStudent } from "@/lib/queries/dashboard";
 import { getRankingsForStudent } from "@/lib/queries/rankings";
 import { getBranchScopedAccess } from "@/lib/staff-access";
 
@@ -41,7 +42,13 @@ export default async function AdminStudentProfilePage({ params, searchParams }: 
     notFound();
   }
 
-  const rankings = await getRankingsForStudent(parsedStudentId);
+  const [rankings, dashboard] = await Promise.all([
+    getRankingsForStudent(parsedStudentId),
+    getDashboardForStudent(parsedStudentId)
+  ]);
+  const dashboardBySem = new Map(
+    (dashboard?.semesters ?? []).map((sem) => [sem.semester_no, sem])
+  );
 
   return (
     <div className="admin-student-profile">
@@ -123,19 +130,22 @@ export default async function AdminStudentProfilePage({ params, searchParams }: 
               <tbody>{detail.recent_semesters.map((semester) => {
                 const branchRank = rankings?.scopes.branch.semester_metrics.find((item) => item.semester_no === semester.semester_no)?.self_rank ?? null;
                 const batchRank = rankings?.scopes.batch.semester_metrics.find((item) => item.semester_no === semester.semester_no)?.self_rank ?? null;
+                const canonicalSem = dashboardBySem.get(semester.semester_no);
+                const maxMarks = canonicalSem?.max_marks ?? semester.max_marks;
+                const pct = canonicalSem?.percentage ?? semester.percentage;
+                const statusLabel = canonicalSem?.status_badge_label ?? normalizeSemesterStatus(semester.result_status, detail.active_backs);
+                const statusTone = canonicalSem?.status_badge_tone ?? normalizeSemesterStatusTone(semester.result_status, detail.active_backs);
                 return (
                   <tr key={semester.semester_no}>
                     <th scope="row">Sem {semester.semester_no}</th>
                     <td>{semester.sgpa ?? "--"}</td>
                     <td>{formatRankValue(branchRank)}</td>
                     <td>{formatRankValue(batchRank)}</td>
-                    <td className="student-extra-column">{semester.total_marks_obtained ?? "—"}{semester.max_marks !== null ? ` / ${semester.max_marks}` : ""}</td>
-                    <td className="student-extra-column">{semester.percentage !== null ? `${semester.percentage}%` : "—"}</td>
+                    <td className="student-extra-column">{semester.total_marks_obtained ?? "—"}{maxMarks !== null ? ` / ${maxMarks}` : ""}</td>
+                    <td className="student-extra-column">{pct !== null ? `${pct}%` : "—"}</td>
                     <td className="student-extra-column">{[semester.session_id, semester.session_type].filter(Boolean).join(" · ") || "—"}</td>
                     <td className="student-extra-column">{semester.date_of_declaration ?? "—"}</td>
-                    <td><StatusBadge tone={normalizeSemesterStatusTone(semester.result_status, detail.active_backs)}>
-                      {normalizeSemesterStatus(semester.result_status, detail.active_backs)}
-                    </StatusBadge></td>
+                    <td><StatusBadge tone={statusTone}>{statusLabel}</StatusBadge></td>
                   </tr>
                 );
               })}</tbody>

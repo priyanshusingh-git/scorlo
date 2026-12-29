@@ -139,7 +139,7 @@ type CacheRow = {
  * Bump this version whenever the shape of `StudentAppSnapshot` changes.
  * Cached blobs that don't match will be treated as a cache miss and rebuilt.
  */
-const SNAPSHOT_VERSION = 9;
+const SNAPSHOT_VERSION = 10;
 
 async function ensureSnapshotCacheTable() {
   // Schema is managed statically via Prisma. No-op to avoid database DDL overhead.
@@ -182,6 +182,11 @@ function getEffectiveCarrySubjects(
   copSubjects: string[],
   subjects: Array<{ code: string | null; grade: string | null }>
 ) {
+  const semesterSubjectCodes = new Set(
+    subjects
+      .filter((sub) => sub.code)
+      .map((sub) => sub.code!.trim().toUpperCase())
+  );
   const graceSubjectCodes = getGraceSubjectCodes(subjects);
   const passedSubjectCodes = new Set(
     subjects
@@ -195,7 +200,11 @@ function getEffectiveCarrySubjects(
 
   return copSubjects.filter((code) => {
     const normalizedCode = code.trim().toUpperCase();
-    return !passedSubjectCodes.has(normalizedCode) && !graceSubjectCodes.has(normalizedCode);
+    return (
+      semesterSubjectCodes.has(normalizedCode) &&
+      !passedSubjectCodes.has(normalizedCode) &&
+      !graceSubjectCodes.has(normalizedCode)
+    );
   });
 }
 
@@ -475,6 +484,19 @@ async function readSnapshotCache(studentId: number) {
       (
         COALESCE((SELECT MAX(sm.updated_at) FROM student_metrics sm WHERE sm.student_id = c.student_id), '-infinity'::timestamptz) > c.updated_at
         OR COALESCE((SELECT MAX(rs.updated_at) FROM result_sessions rs WHERE rs.student_id = c.student_id), '-infinity'::timestamptz) > c.updated_at
+        OR COALESCE((
+          SELECT MAX(sres.updated_at)
+          FROM semester_results sres
+          JOIN result_sessions rs ON rs.id = sres.result_session_id
+          WHERE rs.student_id = c.student_id
+        ), '-infinity'::timestamptz) > c.updated_at
+        OR COALESCE((
+          SELECT MAX(sub.updated_at)
+          FROM subject_results sub
+          JOIN semester_results sres ON sres.id = sub.semester_result_id
+          JOIN result_sessions rs ON rs.id = sres.result_session_id
+          WHERE rs.student_id = c.student_id
+        ), '-infinity'::timestamptz) > c.updated_at
         OR COALESCE((SELECT MAX(sr.updated_at) FROM student_rankings sr WHERE sr.student_id = c.student_id), '-infinity'::timestamptz) > c.updated_at
       ) AS is_stale
     FROM student_app_snapshot_cache c
@@ -791,7 +813,17 @@ async function buildDashboardDataForStudent(studentId: number): Promise<Dashboar
       const t = sub.type.trim();
       return t === "Theory" || t === "Practical";
     });
-    const semesterMaxMarks = creditSubjects.length > 0 ? creditSubjects.length * 100 : null;
+    const nonBvaCreditSubjects = creditSubjects.filter(
+      (sub) => !(sub.code ?? "").trim().toUpperCase().startsWith("BVA")
+    );
+    const excludeBva =
+      creditSubjects.length > nonBvaCreditSubjects.length &&
+      semester.marks_maximum !== null &&
+      semester.marks_maximum % 200 === 100 &&
+      semester.total_marks_obtained !== null &&
+      semester.total_marks_obtained <= nonBvaCreditSubjects.length * 100;
+    const effectiveCreditCount = excludeBva ? nonBvaCreditSubjects.length : creditSubjects.length;
+    const semesterMaxMarks = effectiveCreditCount > 0 ? effectiveCreditCount * 100 : null;
     const percentage =
       semester.total_marks_obtained !== null && semesterMaxMarks !== null && semesterMaxMarks > 0
         ? ((semester.total_marks_obtained / semesterMaxMarks) * 100).toFixed(2)

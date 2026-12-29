@@ -7,8 +7,9 @@
 --   3. Grace pass ('E#') and all passing grades ('E', 'D', 'C', 'B', 'B+', 'A', 'A+') are NOT active backs.
 --   4. active_backs  = count of distinct (semester_no, subject_code) whose latest attempt is FAILING.
 --   5. cleared_backs = count of distinct (semester_no, subject_code) that had at least one prior
---                      FAILING attempt (or appeared in cop_subjects for that semester) whose latest
---                      attempt is now PASSING / grace-cleared (NOT FAILING).
+--                      FAILING attempt ('F', 'AB', 'ABSENT') whose latest attempt is now PASSING /
+--                      grace-cleared (NOT FAILING). Direct 'E#' grace passes with no prior failing
+--                      attempt are PWG only and NOT counted as backs.
 
 WITH all_attempts AS (
   SELECT
@@ -81,8 +82,6 @@ historical_backs_from_cop AS (
 ),
 historical_backs AS (
   SELECT student_id, semester_no, subject_code FROM historical_backs_from_grades
-  UNION
-  SELECT student_id, semester_no, subject_code FROM historical_backs_from_cop
 ),
 active_counts AS (
   SELECT
@@ -131,3 +130,6 @@ updated AS (
 )
 SELECT COUNT(*)::int AS updated_rows
 FROM updated;
+
+-- Invalidate cached student dashboards so updated backlog counts appear immediately.
+TRUNCATE TABLE student_app_snapshot_cache;
