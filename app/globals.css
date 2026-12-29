@@ -1168,7 +1168,8 @@ input {
 .user-verification-label { font-size: 11px; color: #9c4230; margin-top: 3px; }
 
 /* Users table: scroll data columns, keep actions visible */
-.user-directory .staff-table-scroll { overflow-x: auto; }
+.user-directory .staff-table-scroll { overflow-x: auto; isolation: isolate; }
+.staff-table-scroll .backdrop-blur { backdrop-filter: none; -webkit-backdrop-filter: none; }
 .user-directory .user-table { width: 100%; min-width: 640px; }
 .user-directory .user-table :is(th, td):last-child {
   position: sticky;
