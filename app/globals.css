@@ -1157,19 +1157,18 @@ input {
 .admin-users-page { display: grid; gap: 14px; min-width: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
 .user-search-form, .user-directory-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 9px; }
 .user-search-form .staff-search-control { flex: 1; min-width: 0; max-width: none; }
-.user-directory { display: grid; gap: 10px; min-width: 0; container-type: inline-size; }
+.user-directory { display: grid; gap: 10px; min-width: 0; }
 .user-directory .admin-staff-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .user-table .admin-staff-identity strong { font-size: 14px; color: #102031; }
 .user-table td { overflow-wrap: anywhere; }
-@container (max-width: 640px) {
+@media (max-width: 900px) {
   .user-directory .admin-staff-list { grid-template-columns: 1fr; }
 }
 .user-mobile-roll { display: none; }
 .user-verification-label { font-size: 11px; color: #9c4230; margin-top: 3px; }
 
 /* Users table: scroll data columns, keep actions visible */
-.user-directory .staff-table-scroll { overflow-x: auto; isolation: isolate; }
-.staff-table-scroll .backdrop-blur { backdrop-filter: none; -webkit-backdrop-filter: none; }
+.user-directory .staff-table-scroll { overflow-x: auto; }
 .user-directory .user-table { width: 100%; min-width: 640px; }
 .user-directory .user-table :is(th, td):last-child {
   position: sticky;
