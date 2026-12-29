@@ -111,6 +111,7 @@ export function AdminStudentsTable({ isScoped = false, cacheScope }: { isScoped?
   const requestIdRef = useRef(0);
   const mountedRef = useRef(true);
   const directoryRef = useRef<HTMLDivElement>(null);
+  const lastPushedSearchRef = useRef<string | null>(null);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -121,6 +122,11 @@ export function AdminStudentsTable({ isScoped = false, cacheScope }: { isScoped?
   }, []);
 
   useEffect(() => {
+    const currentUrlSearch = buildStudentsTableUrl(urlQuery, urlBranch, urlCourse, urlPage, urlPageSize);
+    if (lastPushedSearchRef.current === currentUrlSearch) {
+      lastPushedSearchRef.current = null;
+      return;
+    }
     setDraftQuery(urlQuery);
     setQuery(urlQuery);
     setBranch(urlBranch);
@@ -249,7 +255,9 @@ export function AdminStudentsTable({ isScoped = false, cacheScope }: { isScoped?
     nextPage: number,
     nextPageSize: number
   ) {
-    window.history.pushState({}, "", buildStudentsTableUrl(nextQuery, nextBranch, nextCourse, nextPage, nextPageSize));
+    const nextUrl = buildStudentsTableUrl(nextQuery, nextBranch, nextCourse, nextPage, nextPageSize);
+    lastPushedSearchRef.current = nextUrl;
+    window.history.pushState({}, "", nextUrl);
   }
 
   useEffect(() => {
